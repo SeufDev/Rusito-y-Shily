@@ -103,8 +103,9 @@ export function StoreProvider({ me, children }: { me: Who; children: ReactNode }
       startTime: DEFAULT_START_TIME,
       ...settingsItem?.data,
       people: {
-        a: { ...DEFAULT_PEOPLE.a, ...settingsItem?.data.people?.a },
-        b: { ...DEFAULT_PEOPLE.b, ...settingsItem?.data.people?.b },
+        // los nombres quedan fijos (Shil y Rusito); de lo guardado se toman los animalitos
+        a: { ...DEFAULT_PEOPLE.a, ...settingsItem?.data.people?.a, name: DEFAULT_PEOPLE.a.name },
+        b: { ...DEFAULT_PEOPLE.b, ...settingsItem?.data.people?.b, name: DEFAULT_PEOPLE.b.name },
       },
     }),
     [settingsItem],
@@ -162,8 +163,8 @@ export function cachedPeople(): Record<Who, { name: string; animal: string }> {
   let saved: Partial<Record<Who, { name?: string; animal?: string }>> = {}
   try { saved = JSON.parse(localStorage.getItem(PEOPLE_CACHE) || '{}') } catch { /* nada guardado */ }
   return {
-    a: { name: saved.a?.name || DEFAULT_PEOPLE.a.name, animal: saved.a?.animal || DEFAULT_PEOPLE.a.animal },
-    b: { name: saved.b?.name || DEFAULT_PEOPLE.b.name, animal: saved.b?.animal || DEFAULT_PEOPLE.b.animal },
+    a: { name: DEFAULT_PEOPLE.a.name, animal: saved.a?.animal || DEFAULT_PEOPLE.a.animal },
+    b: { name: DEFAULT_PEOPLE.b.name, animal: saved.b?.animal || DEFAULT_PEOPLE.b.animal },
   }
 }
 

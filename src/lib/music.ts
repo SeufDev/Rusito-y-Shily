@@ -8,8 +8,8 @@ const files = import.meta.glob('../audios/carta/*.{mp3,MP3,m4a,ogg,wav,flac}', {
 export type Track = { id: string; url: string; file: string; title: string; artist: string }
 
 function fromFilename(file: string) {
-  const base = file.replace(/\.[^.]+$/, '').replace(/^\d+\s*[-_.]\s*/, '').replace(/[_]+/g, ' ').trim()
-  const parts = base.split(/\s+-\s+/)
+  const base = file.normalize('NFKC').replace(/\.[^.]+$/, '').replace(/^\d+\s*[-_.]\s*/, '').replace(/[_]+/g, ' ').trim()
+  const parts = base.split(/\s+[-~]\s+/)
   if (parts.length >= 2) return { artist: parts[0], title: parts.slice(1).join(' - ') }
   return { artist: '', title: base }
 }

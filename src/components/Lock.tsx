@@ -26,7 +26,7 @@ export function Lock({ onOpen }: { onOpen: (w: Who) => void }) {
   return (
     <div className="center-screen">
       <motion.div className="lock" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-        <h1 className="display">Rusito & Shily</h1>
+        <h1 className="display">Shil & Rusito</h1>
         <p className="muted">Una carta, entre nuestras estrellas.</p>
         <AnimatePresence mode="wait">
           {!who ? (

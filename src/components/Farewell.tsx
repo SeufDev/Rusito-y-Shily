@@ -43,7 +43,7 @@ export function Farewell() {
       <StarField />
       <main className="fw">
         <motion.header className="fw-head" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}>
-          <p className="fw-initials">R <span>&</span> S</p>
+          <p className="fw-initials">S <span>&</span> R</p>
           <div className="fw-pair">
             <figure className="fw-person">
               <span className="fw-glow"><Art lottie={P.a.animal} size={68} /></span>
