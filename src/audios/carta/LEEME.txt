@@ -1,0 +1,3 @@
+Poné las canciones de la carta en la carpeta "carta" (mp3).
+Suenan en el orden del nombre del archivo: por ejemplo "1 - Artista - Canción.mp3" y "2 - Artista - Canción.mp3".
+Si el mp3 trae título, artista y tapa, se muestran solos.

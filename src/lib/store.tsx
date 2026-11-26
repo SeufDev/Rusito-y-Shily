@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { backend, type Change, type Item } from './backend'
 import { DEFAULT_PEOPLE, DEFAULT_START, DEFAULT_START_TIME, type Who } from './config'
-import { dayKey } from './dates'
 
 export type Person = { name: string; animal: string; color: string }
 export type Settings = {
@@ -127,15 +126,6 @@ export function StoreProvider({ me, children }: { me: Who; children: ReactNode }
     [settings, settingsItem, update, add],
   )
 
-  // Cada uno deja anotado su huso horario, así el otro ve qué hora es del otro lado.
-  useEffect(() => {
-    if (!ready) return
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
-    const mine = [...map.current.values()].find((i) => i.kind === 'profile' && i.data.who === me)
-    if (!mine) add('profile', { who: me, tz, seen: new Date().toISOString() })
-    else update(mine.id, { ...mine.data, tz, seen: new Date().toISOString(), lastDay: dayKey() })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, me])
 
   const value: Ctx = {
     items: map.current,

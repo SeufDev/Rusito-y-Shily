@@ -1,20 +1,14 @@
-// Canciones: se leen solas de src/audios. Cada subcarpeta es la lista de un perfil.
-//   src/audios/shily/   → lista de Shily
-//   src/audios/rusito/  → lista de Rusito
-//   src/audios/*.mp3    → sueltas: aparecen en las dos listas
-import type { Who } from './config'
-
-const files = import.meta.glob('../audios/**/*.{mp3,MP3,m4a,ogg,wav,flac}', {
+// Las canciones de la carta: se leen solas de src/audios/carta (en orden por nombre de archivo).
+const files = import.meta.glob('../audios/carta/*.{mp3,MP3,m4a,ogg,wav,flac}', {
   query: '?url',
   import: 'default',
   eager: true,
 }) as Record<string, string>
 
-export type Track = { id: string; url: string; owners: Who[]; file: string; title: string; artist: string }
-export const FOLDER: Record<Who, string> = { a: 'shily', b: 'rusito' }
+export type Track = { id: string; url: string; file: string; title: string; artist: string }
 
 function fromFilename(file: string) {
-  const base = file.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim()
+  const base = file.replace(/\.[^.]+$/, '').replace(/^\d+\s*[-_.]\s*/, '').replace(/[_]+/g, ' ').trim()
   const parts = base.split(/\s+-\s+/)
   if (parts.length >= 2) return { artist: parts[0], title: parts.slice(1).join(' - ') }
   return { artist: '', title: base }
@@ -22,16 +16,10 @@ function fromFilename(file: string) {
 
 export const TRACKS: Track[] = Object.entries(files)
   .map(([path, url]) => {
-    const rel = path.replace(/^\.\.\/audios\//, '')
-    const segs = rel.split('/')
-    const file = segs[segs.length - 1]
-    const folder = segs.length > 1 ? segs[0].toLowerCase() : ''
-    const owners: Who[] = folder === FOLDER.a ? ['a'] : folder === FOLDER.b ? ['b'] : ['a', 'b']
-    return { id: rel, url, owners, file, ...fromFilename(file) }
+    const file = path.split('/').pop()!
+    return { id: file, url, file, ...fromFilename(file) }
   })
-  .sort((x, y) => x.title.localeCompare(y.title, 'es'))
-
-export const tracksOf = (w: Who) => TRACKS.filter((t) => t.owners.includes(w))
+  .sort((x, y) => x.file.localeCompare(y.file, 'es', { numeric: true }))
 
 /* ---------- Datos dentro del mp3 (ID3): título, artista, disco y tapa ---------- */
 export type Meta = { title?: string; artist?: string; album?: string; year?: string; cover?: string }
