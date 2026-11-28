@@ -79,13 +79,3 @@ export function DayPlan() {
     </div>
   )
 }
-
-/** Abajo de todo, discreto y siempre visible. */
-export function HelpLines() {
-  return (
-    <footer className="help-lines">
-      <p><b>Si algún día es más que un mal día,</b> no estás sola ni solo. En Argentina, el Centro de Asistencia al Suicida atiende las 24 horas: <a href="tel:135">135</a> (gratis desde CABA y Gran Buenos Aires) o <a href="tel:08003451435">0800 345 1435</a> desde todo el país. En una emergencia, <a href="tel:107">107</a> o <a href="tel:911">911</a>.</p>
-      <p className="small muted">Este lugar acompaña, pero no reemplaza a un profesional.</p>
-    </footer>
-  )
-}

@@ -19,7 +19,7 @@ import { BodyScan, ColorCount, Jar, QuickHelp, RainWindow } from '../components/
 import { Clouds, Draw, Leaves, Mandala, Truths, WorryBox } from '../components/refugio/Soltar'
 import { GoodThing, Knit, MoodColors, RefugeMusic, SafePlace, SoftQuestions } from '../components/refugio/Fluir'
 import { Accompany, OpenWhen, Voices } from '../components/refugio/Compania'
-import { DayPlan, HelpLines } from '../components/refugio/Plan'
+import { DayPlan } from '../components/refugio/Plan'
 import '../styles/calm.css'
 import '../styles/refugio.css'
 
@@ -121,7 +121,6 @@ export default function Calm() {
               </section>
             ))}
             <RefugeSwitch />
-            <HelpLines />
           </motion.div>
         ) : (
           <motion.div key={cur.id} className="stack-m" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>

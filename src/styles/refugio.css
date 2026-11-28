@@ -6,8 +6,6 @@
 .path-compania { background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--card); }
 .path-plan { background: linear-gradient(135deg, rgba(225, 184, 102, .17), transparent 70%), var(--card); }
 .refuge-switch b { display: block; margin-bottom: 2px; }
-.help-lines { padding: 18px 20px; border-radius: 22px; border: 1px dashed var(--line); font-size: 14.5px; line-height: 1.55; display: grid; gap: 6px; }
-.help-lines a { color: inherit; font-weight: 800; }
 
 /* frasco */
 .jar { position: relative; width: min(300px, 82vw); height: 380px; margin-top: 18px; }
