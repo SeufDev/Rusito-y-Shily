@@ -10,6 +10,7 @@ import { SECTIONS } from '../components/Nav'
 import { useSections, type SectionState } from '../lib/sections'
 import { useHomePrefs, WIDGETS } from '../lib/prefs'
 import { exportAll } from '../lib/exportar'
+import { searchCity, type Place } from '../lib/weather'
 
 const AVATARS = ['1f98a', '1f431', '1f43c', '1f43b', '1f981', '1f43a', '1f42e', '1f438', '1f984', '1f427', '1f994', '1f9a6', '1f9a5', '1f422', '1f424', '1f98b', '1f407', '1f426', '1f989', '1f42c']
 
@@ -80,6 +81,7 @@ export default function Settings() {
           })}
         </div>
       </section>
+      <CityPicker />
       <section className="card stack-m">
         <h3 className="section-t">Qué ves en Hoy</h3>
         <p className="small muted">Es solo para vos: {P[me === 'a' ? 'b' : 'a'].name} elige lo suyo.</p>
@@ -114,5 +116,46 @@ export default function Settings() {
       </section>
       <p className="small muted center">Animaciones: Noto Emoji de Google (CC BY 4.0). Ilustraciones 3D: Fluent Emoji de Microsoft (MIT).</p>
     </div>
+  )
+}
+
+/* Ciudad para el clima: solo la ciudad, nunca la ubicación exacta. */
+function CityPicker() {
+  const { me, update } = useStore()
+  const toast = useToast()
+  const profiles = useItems<{ who: Who; tz: string; place?: Place }>('profile')
+  const mine = profiles.find((p) => p.data.who === me)
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState<Place[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const search = async () => {
+    setBusy(true); setErr('')
+    try { setRes(await searchCity(q.trim())) } catch (e) { setErr(`No pude buscar (${(e as Error).message}). Probá de nuevo.`) } finally { setBusy(false) }
+  }
+  const pick = async (p: Place | undefined) => {
+    if (!mine) return
+    const data = { ...mine.data, place: p }
+    if (!p) delete data.place
+    await update(mine.id, data)
+    setRes(null); setQ('')
+    toast({ text: p ? `Listo: el clima de ${p.name}` : 'Sacaste tu ciudad' })
+  }
+  return (
+    <section className="card stack-m">
+      <h3 className="section-t">Mi ciudad, para el clima</h3>
+      <p className="small muted">{mine?.data.place ? <>Ahora: <b>{mine.data.place.name}</b>{mine.data.place.region ? `, ${mine.data.place.region}` : ''}. </> : null}Se usa solo la ciudad (nunca tu ubicación exacta) para mostrar el clima de los dos en Hoy. Se actualiza cada vez que entran.</p>
+      <form className="row gap-s" onSubmit={(e) => { e.preventDefault(); if (q.trim().length > 1) search() }}>
+        <input className="input grow" placeholder="Escribí tu ciudad…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn primary" disabled={busy || q.trim().length < 2}>{busy ? 'Buscando…' : 'Buscar'}</button>
+      </form>
+      {err && <p className="small muted">{err}</p>}
+      {res && (res.length ? (
+        <div className="chips">
+          {res.map((p) => <button key={`${p.lat},${p.lon}`} className="chip" onClick={() => pick(p)}>{p.name}{p.region ? `, ${p.region}` : ''}{p.country ? ` (${p.country})` : ''}</button>)}
+        </div>
+      ) : <p className="small muted">No encontré esa ciudad. Probá escribirla de otra forma.</p>)}
+      {mine?.data.place && <button className="btn ghost small" onClick={() => pick(undefined)}>Sacar mi ciudad</button>}
+    </section>
   )
 }

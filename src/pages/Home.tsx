@@ -48,16 +48,31 @@ export default function Home() {
 }
 
 function Clocks() {
-  const { P } = usePeople()
-  const profiles = useItems<{ who: Who; tz: string; seen: string }>('profile')
+  const { P, me } = usePeople()
+  const profiles = useItems<{ who: Who; tz: string; seen: string; place?: Place }>('profile')
   const [now, setNow] = useState(new Date())
+  const [wx, setWx] = useState<Partial<Record<Who, Weather | 'error'>>>({})
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 15_000)
     return () => clearInterval(t)
   }, [])
+  const placeOf = (w: Who) => profiles.find((x) => x.data.who === w)?.data.place
+  const pa = placeOf('a')
+  const pb = placeOf('b')
+  const keyA = pa ? `${pa.lat},${pa.lon}` : ''
+  const keyB = pb ? `${pb.lat},${pb.lon}` : ''
+  useEffect(() => {
+    // al entrar a la web (y cuando alguien cambia su ciudad) se pide el clima de los dos
+    for (const [w, p] of [['a', pa], ['b', pb]] as const) {
+      if (!p) continue
+      getWeather(p).then((r) => setWx((x) => ({ ...x, [w]: r }))).catch(() => setWx((x) => ({ ...x, [w]: 'error' })))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keyA, keyB])
+  const km = pa && pb ? distanceKm(pa, pb) : null
   return (
     <div className="card">
-      <p className="eyebrow">Nuestras horas</p>
+      <p className="eyebrow">Nuestras horas y el clima</p>
       <div className="clocks">
         {(['a', 'b'] as const).map((w) => {
           const p = profiles.find((x) => x.data.who === w)?.data
@@ -65,17 +80,30 @@ function Clocks() {
           const time = now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: tz })
           const h = Number(now.toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: tz }))
           const night = h >= 21 || h < 6
+          const place = p?.place
+          const cur = wx[w]
+          const d = cur && cur !== 'error' ? describe(cur.code, cur.isDay) : null
           return (
             <div key={w} className="clock">
-              <Art img={night ? 'crescent_moon' : 'sun'} size={30} />
+              {d ? <Art lottie={d.lottie} size={36} /> : <Art img={night ? 'crescent_moon' : 'sun'} size={30} />}
               <div>
                 <div className="clock-time">{time}</div>
                 <div className="muted small">{P[w].name}{p?.seen ? ` · pasó ${ago(p.seen)}` : ''}</div>
+                {place ? (
+                  <div className="small wx">
+                    {cur === 'error' ? <span className="muted">{place.name}: no pude ver el clima</span>
+                      : cur ? <><b>{cur.temp}°</b> {d!.label.toLowerCase()} en {place.name}{cur.max != null ? <span className="muted"> · {cur.min}° / {cur.max}°</span> : null}</>
+                      : <span className="muted">Mirando el cielo de {place.name}…</span>}
+                  </div>
+                ) : w === me ? (
+                  <Link to="/ajustes" className="small link-soft">Elegí tu ciudad para ver el clima</Link>
+                ) : <div className="small muted">Todavía no eligió su ciudad</div>}
               </div>
             </div>
           )
         })}
       </div>
+      {km != null && km > 5 && <p className="small muted wx-km">Entre los dos hay unos {km.toLocaleString('es-AR')} km. El mismo cielo igual.</p>}
     </div>
   )
 }
@@ -328,6 +356,7 @@ import { petById } from '../lib/content'
 import { useSections } from '../lib/sections'
 import { useAgenda } from './Agenda'
 import { useHomePrefs } from '../lib/prefs'
+import { describe, distanceKm, getWeather, type Place, type Weather } from '../lib/weather'
 import { detail, GESTURES, LABEL } from '../lib/activity'
 import { Photo } from '../components/Photo'
 
