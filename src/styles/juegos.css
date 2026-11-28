@@ -1,0 +1,79 @@
+/* ---------- Juegos: centro ---------- */
+.game-title { font-size: clamp(24px, 3vw, 32px); margin: 0; }
+.games-today { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.gt-item { display: grid; gap: 4px; text-align: left; color: inherit; cursor: pointer; background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--card); }
+.gt-item b { font-size: 16px; }
+@media (max-width: 560px) { .gt-item { padding: 14px; } .gt-item b { font-size: 14.5px; } .gt-item .eyebrow { font-size: 10.5px; } }
+
+/* ---------- Palabra del día ---------- */
+.pd { max-width: 520px; margin: 0 auto; width: 100%; }
+.pd-grid { display: grid; gap: 6px; justify-content: center; }
+.pd-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pd-cell { width: min(56px, 12.5vw); aspect-ratio: 1; display: grid; place-items: center; border-radius: 12px; border: 2px solid var(--line); background: var(--card-solid); font-family: var(--font-display); font-size: 26px; text-transform: uppercase; }
+.pd-cell.typed { border-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.pd-cell.ok { background: #8dbb8f; border-color: #8dbb8f; color: #fff; }
+.pd-cell.near { background: #e6c46b; border-color: #e6c46b; color: #fff; }
+.pd-cell.no { background: #b9b1a8; border-color: #b9b1a8; color: #fff; }
+:root[data-part='night'] .pd-cell.no { background: #4b4a63; border-color: #4b4a63; }
+.pd-keys { display: grid; gap: 6px; }
+.pd-krow { display: flex; gap: 5px; justify-content: center; }
+.pd-key { flex: 1; max-width: 44px; height: 46px; border: 0; border-radius: 10px; background: var(--card-solid); box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line); font-weight: 800; text-transform: uppercase; color: inherit; padding: 0; display: grid; place-items: center; }
+.pd-key.wide { max-width: 72px; flex: 1.6; font-size: 12.5px; text-transform: none; }
+.pd-key.ok { background: #8dbb8f; color: #fff; }
+.pd-key.near { background: #e6c46b; color: #fff; }
+.pd-key.no { opacity: .45; }
+.pd-word { text-transform: uppercase; letter-spacing: .12em; font-size: 34px; margin: 0; }
+.pd-compare { display: flex; flex-wrap: wrap; gap: 26px; justify-content: center; align-items: flex-start; }
+.pd-mini { display: grid; gap: 4px; justify-items: center; }
+.pd-mini-row { display: flex; gap: 3px; }
+.pd-mini-row i { width: 16px; height: 16px; border-radius: 4px; background: #b9b1a8; }
+.pd-mini-row i.ok { background: #8dbb8f; } .pd-mini-row i.near { background: #e6c46b; }
+
+/* ---------- Trivia ---------- */
+.trivia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.trivia-topic { display: grid; gap: 4px; text-align: left; color: inherit; cursor: pointer; }
+.trivia-emoji { font-size: 34px; line-height: 1.1; }
+.trivia-q { font-size: clamp(20px, 2.6vw, 25px); line-height: 1.35; }
+.trivia-opts, .adv-opts { display: grid; gap: 10px; }
+.trivia-opt { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card-solid); color: inherit; font-size: 15.5px; cursor: pointer; transition: background .25s, border-color .25s, opacity .25s; }
+.trivia-opt:hover:not(:disabled) { border-color: var(--accent); }
+.trivia-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.trivia-opt.right { background: rgba(141, 187, 143, .25); border-color: #8dbb8f; }
+.trivia-opt.wrong { background: rgba(212, 143, 139, .2); border-color: var(--accent); }
+.trivia-opt.dim { opacity: .5; }
+.trivia-edit .input.right { border-color: #8dbb8f; }
+
+/* ---------- Adiviná ---------- */
+.adv-day { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; background: linear-gradient(135deg, rgba(225, 184, 102, .2), transparent 70%), var(--card); }
+.adv-day h3 { margin: 0; font-size: 22px; }
+.adv-chal { display: flex; align-items: center; gap: 10px; text-align: left; color: inherit; cursor: pointer; }
+.adv-card { max-width: 620px; }
+.adv-emoji { font-size: 46px; text-align: center; letter-spacing: .08em; margin: 6px 0; }
+.adv-emoji.small { font-size: 30px; }
+.adv-init { text-align: center; font-size: 30px; letter-spacing: .06em; }
+.adv-clue { display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); }
+.adv-clue svg { flex: none; margin-top: 3px; color: var(--accent); }
+.adv-answer { font-size: 30px; margin: 0; }
+.adv-pix { display: grid; place-items: center; min-height: 200px; border-radius: 18px; overflow: hidden; background: var(--line); }
+.adv-pix canvas { width: 100%; max-width: 420px; height: auto; display: block; }
+.adv-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.adv-vs-card { display: grid; gap: 6px; justify-items: center; text-align: center; color: inherit; cursor: pointer; }
+.adv-vs-card.right { border-color: #8dbb8f; background: rgba(141, 187, 143, .2); }
+.adv-vs-card.wrong { opacity: .6; }
+.adv-send-list { display: grid; gap: 6px; max-height: 320px; overflow: auto; }
+.adv-send-list .bucket-item { width: 100%; text-align: left; cursor: pointer; color: inherit; border: 1px solid var(--line); }
+
+/* ---------- Ranking ---------- */
+.rank-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rank-card { position: relative; display: grid; justify-items: center; gap: 4px; padding: 22px 12px; }
+.rank-card.lead { background: linear-gradient(180deg, rgba(225, 184, 102, .22), transparent 70%), var(--card); }
+.rank-crown { position: absolute; top: -14px; }
+.rank-pts { font-size: 46px; line-height: 1; }
+.rank-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rank-mini { display: grid; gap: 2px; }
+.rank-mini .display { font-size: 30px; }
+.rank-cup { align-items: center; background: linear-gradient(135deg, rgba(225, 184, 102, .22), transparent 70%), var(--card); }
+.medals { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.medal { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 14px 8px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); opacity: .55; }
+.medal.on { opacity: 1; background: linear-gradient(180deg, rgba(225, 184, 102, .18), transparent), var(--card); }
+.medal-ico { font-size: 28px; }

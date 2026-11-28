@@ -1,31 +1,104 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { RotateCw } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ArrowLeft, RotateCw } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Art } from '../components/Art'
-import { celebrate, Empty, PageHead, Segmented, useToast } from '../components/ui'
+import { celebrate, Empty, PageHead, useToast } from '../components/ui'
 import type { Item } from '../lib/backend'
 import type { Who } from '../lib/config'
 import { MLT, WYR } from '../lib/juegos'
 import { useCalmMotion } from '../lib/motion'
 import { useItems, usePeople, useStore } from '../lib/store'
 import { Quiz } from './Together'
+import { Palabra, useTodayWordle } from './juegos/Palabra'
+import { Adivina, useTodayCard } from './juegos/Adivina'
+import { Trivia } from './juegos/Trivia'
+import { Ranking, useRankHidden, weeklyGame } from './juegos/Ranking'
+import { GAME_NAMES, totals, useScores } from '../lib/ranking'
+import '../styles/juegos.css'
 
 /**
  * Juegos de a dos, por turnos o sin apuro: cada uno juega cuando puede.
  * Nadie pierde nada y se puede abandonar cualquier partida.
  */
-type Tab = 'preferis' | 'probable' | 'tateti' | 'flor' | 'quiz'
+type GameDef = { id: string; title: string; sub: string; art: { lottie?: string; img?: string }; el: () => ReactNode; group: 'diario' | 'temas' | 'dos' | 'conocer' }
+const GAMES: GameDef[] = [
+  { id: 'palabra', title: 'Palabra del día', sub: 'La misma palabra para los dos, 6 intentos.', art: { lottie: '1f4da' }, el: () => <Palabra />, group: 'diario' },
+  { id: 'adivina', title: 'Adiviná', sub: 'Bandas, pelis, animales, países… o los temas que armen.', art: { lottie: '1f914' }, el: () => <Adivina />, group: 'temas' },
+  { id: 'trivia', title: 'Trivia', sub: 'Temas de fábrica y los que cargues vos.', art: { lottie: '1f31f' }, el: () => <Trivia />, group: 'temas' },
+  { id: 'tateti', title: 'Ta-te-tí', sub: 'Por turnos, con los animalitos.', art: { lottie: '1f3b2' }, el: () => <TaTeTi />, group: 'dos' },
+  { id: 'flor', title: 'La flor', sub: 'Dejale una palabra; la flor pierde pétalos.', art: { lottie: '1f337' }, el: () => <Flor />, group: 'dos' },
+  { id: 'preferis', title: '¿Qué preferís?', sub: 'Las respuestas del otro se destapan cuando contestás.', art: { lottie: '1f9c5' }, el: () => <Preferis />, group: 'conocer' },
+  { id: 'probable', title: '¿Quién es más probable?', sub: 'Vos o el otro, sin pensar mucho.', art: { lottie: '1f440' }, el: () => <Probable />, group: 'conocer' },
+  { id: 'quiz', title: '¿Cuánto me conocés?', sub: 'Preguntas sobre cada uno.', art: { lottie: '1f970' }, el: () => <Quiz />, group: 'conocer' },
+  { id: 'ranking', title: 'Ranking', sub: 'Hoy, semana, mes y siempre.', art: { img: 'crown' }, el: () => <Ranking />, group: 'diario' },
+]
+const GROUPS: { id: GameDef['group']; label: string }[] = [
+  { id: 'diario', label: 'Para hoy' },
+  { id: 'temas', label: 'Con temas' },
+  { id: 'dos', label: 'Por turnos' },
+  { id: 'conocer', label: 'Para conocernos' },
+]
+
 export default function Juegos() {
-  const [tab, setTab] = useState<Tab>('preferis')
+  const [params, setParams] = useSearchParams()
+  const cur = GAMES.find((g) => g.id === params.get('juego'))
+  const go = (id: string | null) => { setParams(id ? { juego: id } : {}, { replace: false }); window.scrollTo({ top: 0 }) }
+  if (cur)
+    return (
+      <div className="stack-l">
+        <div className="row gap-s act-head">
+          <button className="btn ghost small" onClick={() => go(null)}><ArrowLeft size={15} /> Juegos</button>
+          <h1 className="display grow game-title">{cur.title}</h1>
+        </div>
+        {cur.el()}
+      </div>
+    )
   return (
     <div className="stack-l">
-      <PageHead art={{ lottie: '1f3b2' }} title="Juegos" sub="Para jugar cada uno cuando pueda. Las respuestas del otro se destapan cuando contestás vos." />
-      <Segmented value={tab} onChange={setTab} options={[{ id: 'preferis', label: '¿Qué preferís?' }, { id: 'probable', label: '¿Quién es más probable?' }, { id: 'tateti', label: 'Ta-te-tí' }, { id: 'flor', label: 'Adiviná la palabra' }, { id: 'quiz', label: '¿Cuánto me conocés?' }]} />
-      {tab === 'preferis' && <Preferis />}
-      {tab === 'probable' && <Probable />}
-      {tab === 'tateti' && <TaTeTi />}
-      {tab === 'flor' && <Flor />}
-      {tab === 'quiz' && <Quiz />}
+      <PageHead art={{ lottie: '1f3b2' }} title="Juegos" sub="Para jugar cada uno cuando pueda. Lo diario suma al ranking; lo demás, a las ganas." />
+      <Today go={go} />
+      {GROUPS.map((gr) => (
+        <section key={gr.id} className="stack-m">
+          <h2 className="section-t">{gr.label}</h2>
+          <div className="act-grid">
+            {GAMES.filter((g) => g.group === gr.id).map((g) => (
+              <button key={g.id} className="act" onClick={() => go(g.id)}>
+                <Art {...g.art} size={48} play="hover" />
+                <span><b>{g.title}</b><span className="small muted">{g.sub}</span></span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** Lo de hoy, de un vistazo: palabra, carta del día y cómo va la semana. */
+function Today({ go }: { go: (id: string) => void }) {
+  const { P } = usePeople()
+  const { official } = useTodayWordle()
+  const { mine: card } = useTodayCard()
+  const { evs } = useScores()
+  const { hidden } = useRankHidden()
+  const t = totals(evs, 'semana')
+  return (
+    <div className="games-today">
+      <button className="card gt-item" onClick={() => go('palabra')}>
+        <span className="eyebrow">Palabra del día</span>
+        <b>{official?.data.done ? (official.data.solved ? `La sacaste en ${official.data.guesses.length}` : 'Hoy no salió') : official ? 'En juego' : 'Sin jugar'}</b>
+      </button>
+      <button className="card gt-item" onClick={() => go('adivina')}>
+        <span className="eyebrow">Carta del día</span>
+        <b>{card ? (card.data.solved ? `+${card.data.pts}` : 'Hoy no salió') : 'Sin jugar'}</b>
+      </button>
+      {!hidden && (
+        <button className="card gt-item" onClick={() => go('ranking')}>
+          <span className="eyebrow">Esta semana · {GAME_NAMES[weeklyGame()]}</span>
+          <b>{P.a.name} {t.a} · {P.b.name} {t.b}</b>
+        </button>
+      )}
     </div>
   )
 }

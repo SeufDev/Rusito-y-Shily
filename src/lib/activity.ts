@@ -32,6 +32,10 @@ export const LABEL: Record<string, string> = {
   ttt: 'arrancó una partida de ta-te-tí',
   hang: 'te dejó una palabra para adivinar',
   diary: 'te compartió una página de su diario',
+  guesschal: 'te mandó un desafío en Adiviná',
+  trivtopic: 'cargó un tema nuevo de trivia',
+  deck: 'armó un mazo nuevo para Adiviná',
+  bet: 'propuso una apuesta para esta semana',
 }
 
 /** Detalle corto para "Lo último", si el dato lo tiene. */
