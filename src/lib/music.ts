@@ -2,7 +2,12 @@
 //   src/audios/shily/   → lista de Shily
 //   src/audios/rusito/  → lista de Rusito
 //   src/audios/*.mp3    → sueltas: aparecen en las dos listas
+// Además, las canciones que suben desde el reproductor (botón "Subir canción") se guardan en Supabase
+// y las escuchan los dos sin tocar el repo.
+import { useEffect, useMemo, useState } from 'react'
+import { backend } from './backend'
 import type { Who } from './config'
+import { useItems } from './store'
 
 const files = import.meta.glob('../audios/**/*.{mp3,MP3,m4a,ogg,wav,flac}', {
   query: '?url',
@@ -10,7 +15,9 @@ const files = import.meta.glob('../audios/**/*.{mp3,MP3,m4a,ogg,wav,flac}', {
   eager: true,
 }) as Record<string, string>
 
-export type Track = { id: string; url: string; owners: Who[]; file: string; title: string; artist: string }
+export type Track = { id: string; url: string; owners: Who[]; file: string; title: string; artist: string; itemId?: string; ref?: string; by?: Who | null }
+/** Una canción subida desde la web: el archivo vive en el bucket y esto la describe. */
+export type SongFile = { ref: string; title: string; artist: string; owner: Who; file: string; bytes?: number }
 export const FOLDER: Record<Who, string> = { a: 'shily', b: 'rusito' }
 
 function fromFilename(file: string) {
@@ -32,6 +39,45 @@ export const TRACKS: Track[] = Object.entries(files)
   .sort((x, y) => x.title.localeCompare(y.title, 'es'))
 
 export const tracksOf = (w: Who) => TRACKS.filter((t) => t.owners.includes(w))
+
+const sortTracks = (x: Track, y: Track) => x.title.localeCompare(y.title, 'es')
+/** Las del repo más las que subieron desde la web (con su enlace firmado, que se renueva solo). */
+export function useTracks() {
+  const items = useItems<SongFile>('track')
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const refs = items.map((i) => i.data.ref).join('|')
+  useEffect(() => {
+    let alive = true
+    const go = () => Promise.all(items.map(async (i) => [i.data.ref, await backend.photoUrl(i.data.ref).catch(() => '')] as const))
+      .then((p) => alive && setUrls(Object.fromEntries(p.filter(([, u]) => u))))
+    go()
+    const t = setInterval(go, 20 * 60_000)
+    return () => { alive = false; clearInterval(t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refs])
+  return useMemo(() => {
+    const up: Track[] = items.filter((i) => urls[i.data.ref]).map((i) => ({
+      id: 'up:' + i.id, url: urls[i.data.ref], owners: [i.data.owner], file: i.data.file,
+      title: i.data.title, artist: i.data.artist, itemId: i.id, ref: i.data.ref, by: i.author,
+    }))
+    const all = [...TRACKS, ...up].sort(sortTracks)
+    return { all, of: (w: Who) => all.filter((t) => t.owners.includes(w)) }
+  }, [items, urls])
+}
+
+/** Título y artista para una canción nueva: primero lo que dice el mp3, si no, el nombre del archivo. */
+export async function describeFile(f: File): Promise<{ title: string; artist: string }> {
+  const guess = fromFilename(f.name)
+  try {
+    const head = new Uint8Array(await f.slice(0, 10).arrayBuffer())
+    if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) {
+      const need = 10 + syncsafe(head, 6)
+      const m = parseId3(new Uint8Array(await f.slice(0, Math.min(need, 6_000_000)).arrayBuffer()), false)
+      if (m.title) return { title: m.title, artist: m.artist || guess.artist }
+    }
+  } catch { /* sin etiqueta */ }
+  return guess
+}
 
 /* ---------- Datos dentro del mp3 (ID3): título, artista, disco y tapa ---------- */
 export type Meta = { title?: string; artist?: string; album?: string; year?: string; cover?: string }
@@ -74,7 +120,7 @@ function decodeText(enc: number, b: Uint8Array) {
   return new TextDecoder(label).decode(b).replace(/\0+$/g, '').split('\0')[0].trim()
 }
 
-function parseId3(b: Uint8Array): Meta {
+function parseId3(b: Uint8Array, cover = true): Meta {
   const ver = b[3]
   const flags = b[5]
   let p = 10
@@ -92,7 +138,7 @@ function parseId3(b: Uint8Array): Meta {
     else if (id === 'TPE1') meta.artist = decodeText(enc, body.subarray(1))
     else if (id === 'TALB') meta.album = decodeText(enc, body.subarray(1))
     else if (id === 'TYER' || id === 'TDRC') meta.year = decodeText(enc, body.subarray(1)).slice(0, 4)
-    else if (id === 'APIC' && !meta.cover) {
+    else if (cover && id === 'APIC' && !meta.cover) {
       let q = 1
       while (q < body.length && body[q] !== 0) q++
       const mime = new TextDecoder('latin1').decode(body.subarray(1, q)) || 'image/jpeg'

@@ -1,4 +1,7 @@
-Carpetas de música:
+Las canciones ahora se suben desde la web: abrí el reproductor → lista → "Subir canción".
+Quedan guardadas en Supabase y las escuchan los dos, sin tocar este repo.
+
+(Opcional, solo si el repo es privado) también podés dejar mp3 acá:
   shily/   → lista de Shily
   rusito/  → lista de Rusito
-Los mp3 que dejes sueltos acá (fuera de esas carpetas) aparecen en las dos listas.
+Los mp3 sueltos acá (fuera de esas carpetas) aparecen en las dos listas.

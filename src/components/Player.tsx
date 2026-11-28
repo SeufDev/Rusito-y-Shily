@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ChevronDown, Disc3, FastForward, Headphones, ListMusic, Pause, Play, Repeat, Repeat1, Rewind,
-  RotateCcw, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X,
+  RotateCcw, Shuffle, SkipBack, SkipForward, Trash2, Upload, Volume1, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Who } from '../lib/config'
 import { useCalmMotion } from '../lib/motion'
-import { fmtTime, readMeta, TRACKS, tracksOf, type Meta, type Track } from '../lib/music'
+import { backend } from '../lib/backend'
+import { describeFile, fmtTime, readMeta, useTracks, type Meta, type SongFile, type Track } from '../lib/music'
+import { useToast } from './ui'
 import { useItems, usePeople, useStore } from '../lib/store'
 
 type Repeat = 'off' | 'all' | 'one'
@@ -29,15 +31,25 @@ function useMeta(t?: Track) {
   return m
 }
 
-/** Reproductor flotante. Cada perfil tiene su lista (carpetas en src/audios). */
+/** Reproductor flotante. Cada perfil tiene su lista: canciones subidas desde acá (y las de src/audios). */
 export function Player() {
   const { me, other, P } = usePeople()
-  const { update } = useStore()
+  const { update, add, remove } = useStore()
+  const toast = useToast()
+  const { all: TRACKS, of: tracksOf } = useTracks()
   const profiles = useItems<any>('profile')
   const calm = useCalmMotion()
   const audio = useRef<HTMLAudioElement>(null)
   const [s, setS] = useState<Saved>(() => load(me))
-  const [cur, setCur] = useState<Track | undefined>(() => TRACKS.find((t) => t.id === load(me).id))
+  const [cur, setCur] = useState<Track | undefined>()
+  // la última que sonaba vuelve apenas está su enlace (las subidas tardan un instante)
+  const restored = useRef(false)
+  useEffect(() => {
+    if (restored.current || !s.id) return
+    const t = TRACKS.find((x) => x.id === s.id)
+    if (t) { restored.current = true; setCur((c) => c ?? t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [TRACKS])
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [dur, setDur] = useState(0)
@@ -47,7 +59,7 @@ export function Player() {
   const [tab, setTab] = useState<Who>(s.list)
   const history = useRef<string[]>([])
   const meta = useMeta(cur)
-  const queue = useMemo(() => tracksOf(s.list), [s.list])
+  const queue = useMemo(() => tracksOf(s.list), [s.list, tracksOf])
   const patch = (p: Partial<Saved>) => setS((x) => { const n = { ...x, ...p }; save(n); return n })
 
   // otra parte de la web (el Refugio, un audio) pide silencio
@@ -182,6 +194,38 @@ export function Player() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing])
 
+  // subir canciones desde la web: quedan guardadas para los dos
+  const fileIn = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState('')
+  const upload = async (files: FileList | null, owner: Who) => {
+    if (!files?.length) return
+    const list = [...files]
+    let ok = 0
+    for (const [i, f] of list.entries()) {
+      if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(f.name)) { toast({ text: `${f.name} no parece una canción` }); continue }
+      if (f.size > 50 * 1024 * 1024) { toast({ text: `${f.name} pesa más de 50 MB; probá con un mp3 más liviano` }); continue }
+      setUploading(list.length > 1 ? `Subiendo ${i + 1} de ${list.length}…` : 'Subiendo…')
+      try {
+        const ext = (f.name.match(/\.([a-z0-9]+)$/i)?.[1] || 'mp3').toLowerCase()
+        const info = await describeFile(f)
+        const ref = await backend.uploadFile(f, f.type || 'audio/mpeg', ext)
+        await add<SongFile>('track', { ref, owner, file: f.name, bytes: f.size, ...info })
+        ok++
+      } catch (e) {
+        toast({ text: `No se pudo subir ${f.name} (${(e as Error).message})` })
+      }
+    }
+    setUploading('')
+    if (fileIn.current) fileIn.current.value = ''
+    if (ok) toast({ text: ok > 1 ? `${ok} canciones nuevas en la lista de ${P[owner].name}` : `Canción nueva en la lista de ${P[owner].name}`, art: { lottie: '1f3b6' } })
+  }
+  const removeTrack = async (t: Track) => {
+    if (!t.itemId || !t.ref) return
+    if (cur?.id === t.id) { pause(); setCur(undefined) }
+    await remove(t.itemId)
+    backend.removeFile(t.ref).catch(() => {})
+  }
+
   const VolIcon = s.muted || s.vol === 0 ? VolumeX : s.vol < 0.5 ? Volume1 : Volume2
   const title = cur ? meta.title || cur.title : 'Nuestra música'
   const artist = cur ? meta.artist || cur.artist || `Lista de ${P[s.list].name}` : TRACKS.length ? 'Elegí una canción' : 'Todavía no hay canciones'
@@ -286,12 +330,17 @@ export function Player() {
                   </div>
                   <div className="pl-rows">
                     {tracksOf(tab).length === 0 && (
-                      <p className="small muted pl-empty">Para sumar canciones a esta lista, poné los mp3 en <code>src/audios/{tab === 'a' ? 'shily' : 'rusito'}</code>.</p>
+                      <p className="small muted pl-empty">Todavía no hay canciones en la lista de {P[tab].name}. Subilas desde acá abajo: las escuchan los dos.</p>
                     )}
                     {tracksOf(tab).map((t) => (
-                      <Row key={t.id} t={t} current={cur?.id === t.id} playing={playing && cur?.id === t.id} onPlay={() => (cur?.id === t.id && s.list === tab ? toggle() : play(t, tab))} />
+                      <Row key={t.id} t={t} current={cur?.id === t.id} playing={playing && cur?.id === t.id} onPlay={() => (cur?.id === t.id && s.list === tab ? toggle() : play(t, tab))}
+                        onRemove={t.itemId && t.by === me ? () => removeTrack(t) : undefined} />
                     ))}
                   </div>
+                  <input ref={fileIn} type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple hidden onChange={(e) => upload(e.target.files, tab)} />
+                  <button className="btn ghost small pl-upload" disabled={!!uploading} onClick={() => fileIn.current?.click()}>
+                    <Upload size={14} /> {uploading || `Subir canción a la lista de ${P[tab].name}`}
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -302,9 +351,11 @@ export function Player() {
   )
 }
 
-function Row({ t, current, playing, onPlay }: { t: Track; current: boolean; playing: boolean; onPlay: () => void }) {
+function Row({ t, current, playing, onPlay, onRemove }: { t: Track; current: boolean; playing: boolean; onPlay: () => void; onRemove?: () => void }) {
   const m = useMeta(t)
+  const [ask, setAsk] = useState(false)
   return (
+    <div className="pl-row-wrap">
     <button className={`pl-row ${current ? 'on' : ''}`} onClick={onPlay}>
       <Cover src={m.cover} seed={t.id} size={38} />
       <span className="pl-row-text">
@@ -313,6 +364,10 @@ function Row({ t, current, playing, onPlay }: { t: Track; current: boolean; play
       </span>
       {current ? <span className={`eq ${playing ? 'on' : ''}`}><i /><i /><i /></span> : <Play size={14} className="pl-row-play" />}
     </button>
+    {onRemove && (ask
+      ? <span className="pl-row-ask"><button className="btn ghost small" onClick={onRemove}>Sacar</button><button className="btn ghost small" onClick={() => setAsk(false)}>No</button></span>
+      : <button className="icon-btn pl-row-del" onClick={() => setAsk(true)} aria-label="Sacar de la lista" title="Sacar de la lista"><Trash2 size={14} /></button>)}
+    </div>
   )
 }
 

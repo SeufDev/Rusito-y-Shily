@@ -15,6 +15,8 @@ export type Settings = {
   /** prender/apagar secciones: 'on' para los dos, 'off' apagada, 'a'/'b' solo la ve esa persona */
   sections?: Partial<Record<string, 'on' | 'off' | Who>>
   reducedMotion?: boolean
+  /** cuándo se empezó de nuevo (supabase/reiniciar.sql): cada dispositivo borra lo suyo una vez */
+  resetAt?: string
 }
 
 type Ctx = {
@@ -51,11 +53,16 @@ export function StoreProvider({ me, children }: { me: Who; children: ReactNode }
     backend.load().then((list) => {
       clearTimeout(slow)
       list.forEach((i) => map.current.set(i.id, i))
+      freshStart(list)
       setReady(true)
       bump()
       off = backend.subscribe((c: Change) => {
         if (c.type === 'delete') map.current.delete(c.id)
-        else {
+        else if (c.item.kind === 'settings' && freshStart([c.item])) {
+          // empezaron de nuevo mientras esto estaba abierto: se recarga limpio
+          setTimeout(() => location.reload(), 300)
+          return
+        } else {
           const isNew = !map.current.has(c.item.id)
           const shared = !c.item.data?.private
           // una página de diario que el otro decide compartir también avisa
@@ -168,6 +175,19 @@ export function StoreProvider({ me, children }: { me: Who; children: ReactNode }
     )
   if (!ready) return <div className="boot"><div className="boot-dot" /></div>
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>
+}
+
+/** Lo que cada dispositivo recuerda por su cuenta (logros ya festejados, el reproductor…) también vuelve a cero. */
+const DEVICE_KEYS = ['nl-achievements-seen', 'nl-nudge-last', 'nl-player', 'nl-refuge', 'nl-last-visit']
+function freshStart(list: Item[]): boolean {
+  const at = list.find((i) => i.kind === 'settings' && i.data?.resetAt)?.data.resetAt as string | undefined
+  if (!at) return false
+  try {
+    if (localStorage.getItem('nl-reset') === at) return false
+    DEVICE_KEYS.forEach((k) => localStorage.removeItem(k))
+    localStorage.setItem('nl-reset', at)
+  } catch { return false }
+  return true
 }
 
 const PEOPLE_CACHE = 'nl-people'

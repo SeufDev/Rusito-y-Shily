@@ -25,6 +25,8 @@ export interface Backend {
   /** Cualquier otro archivo (audios). Se lee con photoUrl. */
   uploadFile(file: Blob, type: string, ext: string): Promise<string>
   photoUrl(ref: string): Promise<string>
+  /** Borra un archivo subido (por ejemplo, una canción que se saca de la lista). */
+  removeFile(ref: string): Promise<void>
   /** Canal en vivo (no se guarda nada): para juegos en tiempo real como el Pong. */
   live(name: string, onMsg: (m: any) => void): Live
 }
@@ -105,6 +107,10 @@ function supabaseBackend(): Backend {
       const url = data?.signedUrl ?? ''
       urlCache.set(ref, { url, exp: Date.now() + 3500_000 })
       return url
+    },
+    async removeFile(ref) {
+      if (ref.startsWith('data:')) return
+      await sb.storage.from('photos').remove([ref])
     },
     live(name, onMsg) {
       const ch = sb.channel(`live-${name}`, { config: { broadcast: { self: false } } })
@@ -197,6 +203,7 @@ function demoBackend(): Backend {
     async photoUrl(ref) {
       return ref
     },
+    async removeFile() {},
     live(name, onMsg) {
       if (!('BroadcastChannel' in window)) return { send: () => {}, close: () => {} }
       const ch = new BroadcastChannel(`nl-live-${name}`)
