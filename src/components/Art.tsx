@@ -1,7 +1,7 @@
 import lottie, { type AnimationItem } from 'lottie-web/build/player/lottie_light'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useCalmMotion } from '../lib/motion'
-type ArtT = { lottie?: string; img?: string }
+import type { Art as ArtT } from '../lib/content'
 
 const BASE = import.meta.env.BASE_URL
 const cache = new Map<string, Promise<any>>()
