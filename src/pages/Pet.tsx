@@ -7,7 +7,7 @@ import { celebrate, Modal, PageHead, Seeds, Segmented, useToast } from '../compo
 import type { Item } from '../lib/backend'
 import { BASIC_FOOD, DECO, DECO_SLOTS, decoById, PETS, petById, SPECIES, speciesById, TRAITS, type DecoSlot, type Gait, type Trait } from '../lib/content'
 import { dayKey, dayPart, hash } from '../lib/dates'
-import { useGame, type Care, type PetData } from '../lib/game'
+import { daysTogether, useGame, type Care, type PetData } from '../lib/game'
 import { useCalmMotion } from '../lib/motion'
 import { useItems, usePeople, useStore } from '../lib/store'
 import Placard from './Placard'
@@ -24,7 +24,7 @@ const bond = (n: number) => (n < 10 ? 'Conociéndose' : n < 30 ? 'Amigos' : n < 
 type Tab = 'casita' | 'placard' | 'tienda' | 'logros'
 export default function Casita() {
   const g = useGame()
-  const [tab, setTab] = useState<Tab>('casita')
+  const [tab, setTab] = useState<Tab>(() => (['casita', 'placard', 'tienda', 'logros'].includes(new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab') ?? '') ? new URLSearchParams(location.hash.split('?')[1]).get('tab') as Tab : 'casita'))
   const [adopting, setAdopting] = useState(false)
   return (
     <div className="stack-l">
@@ -35,7 +35,7 @@ export default function Casita() {
         { id: 'tienda', label: 'Tienda' },
         { id: 'logros', label: 'Logros' },
       ]} />
-      {tab === 'casita' && (g.pets.length ? <House onAdopt={() => setAdopting(true)} /> : <FirstAdopt onAdopt={() => setAdopting(true)} />)}
+      {tab === 'casita' && (g.pets.length ? <><House onAdopt={() => setAdopting(true)} /><KeepsakesNote /></> : <FirstAdopt onAdopt={() => setAdopting(true)} />)}
       {tab === 'placard' && <Placard />}
       {tab === 'tienda' && <DecoShop onAdopt={() => setAdopting(true)} />}
       {tab === 'logros' && <Achievements />}
@@ -181,6 +181,7 @@ function House({ onAdopt }: { onAdopt: () => void }) {
         <div className="r-rug" />
         <RoomWindow part={part} />
         <div className="r-shelf" />
+        <Keepsakes />
         <Slot id="pared" item={slots.pared} onPick={setDecor} deco={deco} />
         <Slot id="estante" item={slots.estante} onPick={setDecor} deco={deco} />
         <Slot id="techo" item={slots.techo} onPick={setDecor} deco={deco} hanging glow={lightsOff || part === 'night'} />
@@ -241,6 +242,34 @@ function House({ onAdopt }: { onAdopt: () => void }) {
       <DecoPicker slot={decor} room={room} onSave={save} onClose={() => setDecor(null)} />
     </div>
   )
+}
+
+/** El cuarto que crece: una plantita por cada mes juntos, un cuadrito por cada viaje hecho y una velita por cada carta. Nada se pierde. */
+function useKeepsakes() {
+  const { settings } = useStore()
+  const trips = useItems<{ status: string; place: string }>('trip').filter((t) => t.data.status === 'hecho')
+  const letters = useItems('letter')
+  const months = settings.start ? Math.max(0, Math.floor(daysTogether(settings.start) / 30.44)) : 0
+  return { months, trips: trips.length, letters: letters.length, places: trips.map((t) => t.data.place) }
+}
+const PLANTS = ['seedling', 'potted_plant', 'cactus', 'herb', 'four_leaf_clover', 'sunflower', 'hibiscus', 'white_flower', 'lotus']
+function Keepsakes() {
+  const k = useKeepsakes()
+  const plants = Math.min(k.months + 1, 6), frames = Math.min(k.trips, 3), candles = Math.min(k.letters, 5)
+  return (
+    <>
+      {frames > 0 && <div className="r-frames">{Array.from({ length: frames }, (_, i) => <span key={i} className="r-frame" title={`Un cuadrito por cada viaje: ${k.places[i] ?? ''}`}><Art img="framed_picture" size={30} /></span>)}</div>}
+      <div className="r-keeps" title="El cuarto crece solo con el tiempo">
+        {Array.from({ length: plants }, (_, i) => <span key={'p' + i} title={i ? `${i} ${i > 1 ? 'meses' : 'mes'} juntos` : 'El brotecito del principio'}><Art img={PLANTS[i % PLANTS.length]} size={26} /></span>)}
+        {Array.from({ length: candles }, (_, i) => <span key={'c' + i} className="r-candle" title="Una velita por cada carta"><Art img="candle" size={20} /></span>)}
+      </div>
+    </>
+  )
+}
+export function KeepsakesNote() {
+  const k = useKeepsakes()
+  const bits = [k.months ? `${k.months} ${k.months === 1 ? 'plantita' : 'plantitas'} en la ventana (una por mes juntos)` : 'un brotecito en la ventana (al mes juntos llega la primera plantita)', k.trips ? `${k.trips} ${k.trips === 1 ? 'cuadrito' : 'cuadritos'} (uno por viaje hecho)` : '', k.letters ? `${k.letters} ${k.letters === 1 ? 'velita' : 'velitas'} (una por carta)` : '']
+  return <p className="small muted center">La casita crece sola: {bits.filter(Boolean).join(', ')}. Nada se pierde ni se rompe.</p>
 }
 
 function Slot({ id, item, onPick, deco, hanging, glow }: { id: DecoSlot; item?: string | null; onPick: (s: DecoSlot) => void; deco: boolean; hanging?: boolean; glow?: boolean }) {

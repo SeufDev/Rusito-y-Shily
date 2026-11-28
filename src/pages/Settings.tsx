@@ -10,11 +10,14 @@ import { SECTIONS } from '../components/Nav'
 import { useSections, type SectionState } from '../lib/sections'
 import { useHomePrefs, WIDGETS } from '../lib/prefs'
 import { exportAll } from '../lib/exportar'
+import { lateNight, minimal } from '../lib/hogar'
 import { searchCity, type Place } from '../lib/weather'
 
 const AVATARS = ['1f98a', '1f431', '1f43c', '1f43b', '1f981', '1f43a', '1f42e', '1f438', '1f984', '1f427', '1f994', '1f9a6', '1f9a5', '1f422', '1f424', '1f98b', '1f407', '1f426', '1f989', '1f42c']
 
 export default function Settings() {
+  const isMin = minimal.use()
+  const late = lateNight.use()
   const { settings, saveSettings, me, items } = useStore()
   const { shows, toggle } = useHomePrefs()
   const [exporting, setExporting] = useState('')
@@ -103,6 +106,14 @@ export default function Settings() {
         <label className="row between gap-m toggle-row">
           <span><b>Movimiento tranquilo</b><br /><span className="small muted">Menos animaciones, nada que salte. Ideal para días sensibles.</span></span>
           <input type="checkbox" className="switch" checked={calm} onChange={(e) => setCalmMotion(e.target.checked)} />
+        </label>
+        <label className="row between gap-m toggle-row">
+          <span><b>Modo minimalista</b><br /><span className="small muted">Esconde todo menos lo esencial: Hoy, Hogar, Cartas y Refugio. Para los días en que ver mucho junto abruma.</span></span>
+          <input type="checkbox" className="switch" checked={isMin} onChange={(e) => minimal.set(e.target.checked)} />
+        </label>
+        <label className="row between gap-m toggle-row">
+          <span><b>Noche de verdad</b><br /><span className="small muted">De 23 a 5, todo se apaga un poco: letras más grandes, sin brillos ni movimiento.</span></span>
+          <input type="checkbox" className="switch" checked={late} onChange={(e) => lateNight.set(e.target.checked)} />
         </label>
         <div className="row between gap-m wrap">
           <span>Entraste como <b>{P[me].name}</b>, con tu propia clave.</span>

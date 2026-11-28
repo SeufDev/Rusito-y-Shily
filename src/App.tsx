@@ -25,6 +25,8 @@ import Futuro from './pages/Futuro'
 import Juegos from './pages/Juegos'
 import Calm from './pages/Calm'
 import Settings from './pages/Settings'
+import Hogar from './pages/Hogar'
+import { HogarFx } from './components/HogarFx'
 const Universe = lazy(() => import('./pages/Universe'))
 // La vista previa publicada usa un router en memoria (el visor no deja pasar rutas en el #).
 const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : HashRouter
@@ -86,6 +88,7 @@ function Shell() {
                 <Route path="/futuro" element={gate('futuro', <Futuro />)} />
                 <Route path="/juegos" element={gate('juegos', <Juegos />)} />
                 <Route path="/juntos" element={gate('juntos', <Together />)} />
+                <Route path="/hogar" element={gate('hogar', <Hogar />)} />
                 <Route path="/calma" element={gate('calma', <Calm />)} />
                 <Route path="/ajustes" element={<Settings />} />
                 <Route path="*" element={<Home />} />
@@ -96,6 +99,7 @@ function Shell() {
       </main>
       <HiddenNotes place={loc.pathname} />
       <Celebrations />
+      <HogarFx />
       <Player />
     </div>
   )

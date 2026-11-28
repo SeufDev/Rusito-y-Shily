@@ -5,6 +5,7 @@ import { GESTURES, LABEL } from '../lib/activity'
 import { useCalmMotion, useRefuge } from '../lib/motion'
 import { usePeople, useStore } from '../lib/store'
 import { Art } from './Art'
+import { useSpace } from './HogarFx'
 import { celebrate, useToast } from './ui'
 
 const SEEN = 'nl-achievements-seen'
@@ -16,6 +17,7 @@ export function Celebrations() {
   const toast = useToast()
   const calm = useCalmMotion()
   const refuge = useRefuge()
+  const space = useSpace().mine
   const [hearts, setHearts] = useState<number[]>([])
   const first = useRef(true)
 
@@ -50,7 +52,13 @@ export function Celebrations() {
   }, [unlocked, toast, calm, refuge])
 
   useEffect(() => {
-    if (!incoming || refuge) return
+    // con modo refugio o "hoy necesito espacio", no llega ningún aviso
+    if (!incoming || refuge || space) return
+    if (incoming.kind === 'mate') {
+      toast({ group: 'mate-in', text: <><b>{name(incoming.author)}</b> se está haciendo un mate. Si querés, acompañalo con uno.</>, art: { lottie: '1f9c5' } })
+      return
+    }
+    if (incoming.kind === 'morning') return // la carta del buen día es sorpresa: aparece a la mañana
     if (incoming.kind === 'refugenote') {
       toast({ group: 'refuge-in', text: <><b>{name(incoming.author)}</b> está un ratito en el Refugio. No hace falta preguntarle nada; si querés, dejale un mensajito o un audio.</>, art: { lottie: '1f54a_fe0f' } })
       return
@@ -68,7 +76,7 @@ export function Celebrations() {
     }
     const l = LABEL[incoming.kind]
     if (l) toast({ text: <><b>{name(incoming.author)}</b> {l}</>, art: { lottie: '2728' } })
-  }, [incoming, name, toast, refuge])
+  }, [incoming, name, toast, refuge, space])
 
   return (
     <div className="hug-layer" aria-hidden>

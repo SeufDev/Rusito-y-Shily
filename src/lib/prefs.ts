@@ -3,6 +3,7 @@ import { useItems, useStore } from './store'
 
 /** Tarjetas de "Hoy" que cada uno puede esconder (preferencia personal, no cambia lo que ve el otro). */
 export const WIDGETS: { id: string; label: string }[] = [
+  { id: 'hogar', label: 'En casa hoy (rituales)' },
   { id: 'clocks', label: 'Nuestras horas y el clima' },
   { id: 'thinking', label: 'Estoy pensando en vos y gestos' },
   { id: 'mood', label: '¿Cómo estamos hoy?' },

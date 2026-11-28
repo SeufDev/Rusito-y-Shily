@@ -10,6 +10,8 @@ import { ago, dayKey, daysBetween, fmtDay, greeting, parseDay } from '../lib/dat
 import { daysTogether, useGame } from '../lib/game'
 import { useCalmMotion } from '../lib/motion'
 import { useItems, usePeople, useStore } from '../lib/store'
+import { cozyLine, minimal, season, useSouth } from '../lib/hogar'
+import { HomeHogar } from './Hogar'
 
 const stagger = { show: { transition: { staggerChildren: 0.07 } } }
 const rise = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const } } }
@@ -20,18 +22,23 @@ export default function Home() {
   const n = daysTogether(settings.start) + 1
   const { visible } = useSections()
   const { shows } = useHomePrefs()
+  const isMin = minimal.use()
   return (
     <motion.div className="stack-l" variants={stagger} initial="hidden" animate="show">
       <motion.section variants={rise} className="hero">
-        <Art lottie={P[me].animal} size={88} />
+        <HousePet />
         <div>
           <p className="eyebrow">{new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="display xl">{greeting()}, {P[me].name}</h1>
+          <CozyLine />
+          <Beat />
           {visible('universo') ? <Link to="/universo" className="muted link-soft">Hoy brilla la estrella número {n} de nuestro universo <ArrowRight size={14} /></Link> : <p className="muted">Hoy es nuestro día número {n}.</p>}
         </div>
       </motion.section>
 
       <div className="grid-home">
+        {shows('hogar') && visible('hogar') && <motion.div variants={rise} className="span-2"><HomeHogar /></motion.div>}
+        {isMin ? null : <>
         {shows('clocks') && <motion.div variants={rise}><Clocks /></motion.div>}
         {shows('thinking') && <motion.div variants={rise}><Thinking /></motion.div>}
         {shows('mood') && <motion.div variants={rise} className="span-2"><MoodCheck /></motion.div>}
@@ -41,6 +48,8 @@ export default function Home() {
         {shows('activity') && <motion.div variants={rise}><Activity /></motion.div>}
         {shows('glance') && <motion.div variants={rise}><GardenGlance /></motion.div>}
         <motion.div variants={rise} className="span-2"><Vase /></motion.div>
+        </>}
+        {isMin && shows('thinking') && <motion.div variants={rise}><Thinking /></motion.div>}
       </div>
       <Link to="/ajustes" className="small muted link-soft center-x">Elegir qué tarjetas ver en Hoy <ArrowRight size={12} /></Link>
     </motion.div>
@@ -499,6 +508,63 @@ function Activity() {
           })}
         </ul>
       ) : <p className="small muted">Todavía nada por acá.</p>}
+    </div>
+  )
+}
+
+/* ---------- El saludo según la hora, el clima y la estación ---------- */
+function CozyLine() {
+  const { me } = useStore()
+  const south = useSouth()
+  const profiles = useItems<{ who: Who; place?: Place }>('profile')
+  const place = profiles.find((p) => p.data.who === me)?.data.place
+  const [wx, setWx] = useState<Weather | null>(null)
+  useEffect(() => { if (place) getWeather(place).then(setWx).catch(() => {}) }, [place?.lat, place?.lon]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <p className="cozy-line">{cozyLine(wx?.code, wx?.temp, place?.name, season(new Date(), south))}</p>
+}
+
+/* ---------- "Pensé en vos": si el otro mandó un abrazo hace poco, un corazoncito late acá ---------- */
+function Beat() {
+  const { other, P } = usePeople()
+  const hugs = useItems('hug')
+  const last = hugs.filter((h) => h.author === other).at(-1)
+  if (!last || Date.now() - Date.parse(last.created_at) > 3 * 3600_000) return null
+  return <p className="beat small"><motion.span className="beat-heart" animate={{ scale: [1, 1.25, 1, 1.18, 1] }} transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 0.6 }}><Heart size={14} fill="currentColor" strokeWidth={0} /></motion.span> {P[other].name} pensó en vos {ago(last.created_at)}</p>
+}
+
+/* ---------- La mascota de la casa: duerme cuando no estás y se alegra cuando volvés ---------- */
+function HousePet() {
+  const { me, P } = usePeople()
+  const { pets } = useGame()
+  const pet = pets.find((p) => p.author === me) ?? pets[0]
+  const sp = pet ? petById(pet.data.species) : null
+  const [state, setState] = useState<'sleep' | 'wake' | 'idle'>(() => {
+    try {
+      const last = +(localStorage.getItem('nl-last-visit') || 0)
+      return last && Date.now() - last > 45 * 60_000 && !sessionStorage.getItem('nl-pet-greeted') ? 'sleep' : 'idle'
+    } catch { return 'idle' }
+  })
+  const [away] = useState(() => { try { return Date.now() - +(localStorage.getItem('nl-last-visit') || Date.now()) } catch { return 0 } })
+  useEffect(() => {
+    const mark = () => { try { localStorage.setItem('nl-last-visit', String(Date.now())) } catch { /* */ } }
+    mark()
+    const t = setInterval(mark, 60_000)
+    if (state === 'sleep') {
+      try { sessionStorage.setItem('nl-pet-greeted', '1') } catch { /* */ }
+      setTimeout(() => setState('wake'), 1400)
+      setTimeout(() => setState('idle'), 7000)
+    }
+    return () => clearInterval(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const hrs = Math.round(away / 3600_000)
+  const nap = hrs >= 24 ? 'una siesta larguísima' : hrs >= 2 ? `una siesta de ${hrs} horas` : 'una siestita'
+  return (
+    <div className={`house-pet ${state}`}>
+      <motion.div animate={state === 'wake' ? { y: [0, -18, 0, -8, 0] } : { y: 0 }} transition={{ duration: 0.9 }}>
+        {sp ? <Art img={sp.img} size={88} /> : <Art lottie={P[me].animal} size={88} />}
+      </motion.div>
+      {state === 'sleep' && <span className="hp-z" aria-hidden>z z</span>}
+      {state === 'wake' && <motion.span className="hp-bubble" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>¡Volviste! Me eché {nap}.</motion.span>}
     </div>
   )
 }

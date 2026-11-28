@@ -1,14 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { BookHeart, CalendarHeart, Compass, Dices, Flower2, Gamepad2, Home, Leaf, Mail, MoreHorizontal, PawPrint, Settings, Sparkles, UsersRound, X, type LucideIcon } from 'lucide-react'
+import { BookHeart, CalendarHeart, House, Compass, Dices, Flower2, Gamepad2, Home, Leaf, Mail, MoreHorizontal, PawPrint, Settings, Sparkles, UsersRound, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Seeds } from './ui'
 import { Door } from './Door'
 import { useSections, type SectionId } from '../lib/sections'
+import { minimal } from '../lib/hogar'
 
 type Sec = { id?: SectionId; to: string; label: string; icon: LucideIcon; group: string; main?: boolean }
 export const SECTIONS: Sec[] = [
   { to: '/', label: 'Hoy', icon: Home, group: 'Día a día', main: true },
+  { id: 'hogar', to: '/hogar', label: 'Hogar', icon: House, group: 'Día a día' },
   { id: 'cartas', to: '/cartas', label: 'Cartas', icon: Mail, group: 'Día a día', main: true },
   { id: 'agenda', to: '/agenda', label: 'Agenda', icon: CalendarHeart, group: 'Día a día', main: true },
   { id: 'recuerdos', to: '/recuerdos', label: 'Recuerdos', icon: BookHeart, group: 'Lo nuestro', main: true },
@@ -40,7 +42,9 @@ export function Nav() {
   const { visible } = useSections()
   const [more, setMore] = useState(false)
   useEffect(() => setMore(false), [loc.pathname])
-  const shown = SECTIONS.filter((x) => !x.id || visible(x.id))
+  const isMin = minimal.use()
+  // modo minimalista: solo lo esencial
+  const shown = SECTIONS.filter((x) => (!x.id || visible(x.id)) && (!isMin || !x.id || ['hogar', 'cartas', 'calma'].includes(x.id)))
   const isOn = (to: string) => (to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(to))
   const groups = [...new Set(shown.map((s) => s.group))]
   const main = shown.filter((s) => s.main)

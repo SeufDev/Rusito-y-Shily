@@ -28,6 +28,12 @@ export const LABEL: Record<string, string> = {
   goal: 'sumó una meta',
   homeidea: 'soñó algo para nuestra casa',
   saving: 'abrió una alcancía',
+  goodnight: 'prendió su estrella de las buenas noches',
+  window: 'abrió la ventana a su día',
+  jarslip: 'tiró un papelito al frasco',
+  first: 'sumó un aniversario chiquito',
+  realplant: 'sumó una planta de verdad',
+  helps: 'escribió lo que le ayuda en días difíciles',
   bucket: 'sumó algo para hacer algún día',
   ttt: 'arrancó una partida de ta-te-tí',
   hang: 'te dejó una palabra para adivinar',
@@ -41,7 +47,7 @@ export const LABEL: Record<string, string> = {
 /** Detalle corto para "Lo último", si el dato lo tiene. */
 export function detail(kind: string, data: Record<string, unknown>): string | undefined {
   const t = (k: string) => (typeof data[k] === 'string' ? (data[k] as string) : undefined)
-  if (kind === 'letter' || kind === 'note' || kind === 'capsule' || kind === 'hang' || kind === 'diary') return undefined
+  if (kind === 'letter' || kind === 'note' || kind === 'capsule' || kind === 'hang' || kind === 'diary' || kind === 'jarslip' || kind === 'morning') return undefined
   return t('title') ?? t('place') ?? t('text') ?? t('word')
 }
 
