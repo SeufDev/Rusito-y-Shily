@@ -134,6 +134,7 @@ class Ambient {
   }
   /** un sonidito suave para tocar el agua o soltar un farolito */
   chime(freq = 660, vol = 0.12) {
+    if (document.documentElement.dataset.refuge === '1') return
     const ctx = this.ensure()
     const o = ctx.createOscillator()
     const o2 = ctx.createOscillator()
@@ -155,6 +156,7 @@ class Ambient {
     o.stop(t + 2.3); o2.stop(t + 2.3)
   }
   plop(vol = 0.18) {
+    if (document.documentElement.dataset.refuge === '1') return
     const ctx = this.ensure()
     const o = ctx.createOscillator()
     const g = ctx.createGain()

@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { ACHIEVEMENTS, useGame } from '../lib/game'
 import { GESTURES, LABEL } from '../lib/activity'
-import { useCalmMotion } from '../lib/motion'
+import { useCalmMotion, useRefuge } from '../lib/motion'
 import { usePeople, useStore } from '../lib/store'
 import { Art } from './Art'
 import { celebrate, useToast } from './ui'
@@ -15,6 +15,7 @@ export function Celebrations() {
   const { name } = usePeople()
   const toast = useToast()
   const calm = useCalmMotion()
+  const refuge = useRefuge()
   const [hearts, setHearts] = useState<number[]>([])
   const first = useRef(true)
 
@@ -31,6 +32,8 @@ export function Celebrations() {
     }
     const fresh = ids.filter((id) => !seen!.includes(id))
     if (!fresh.length) return
+    // en modo refugio no festejamos nada: se guardan como vistos y listo
+    if (refuge) { try { localStorage.setItem(SEEN, JSON.stringify(ids)) } catch { /* */ } return }
     try { localStorage.setItem(SEEN, JSON.stringify(ids)) } catch { /* */ }
     if (fresh.length > 2) {
       toast({ text: <><b>{fresh.length} logros nuevos</b> · +{fresh.length * 10} semillas. Están en el Jardín.</>, art: { lottie: '2728' } })
@@ -44,10 +47,14 @@ export function Celebrations() {
         celebrate(calm)
       }, i * 900)
     })
-  }, [unlocked, toast, calm])
+  }, [unlocked, toast, calm, refuge])
 
   useEffect(() => {
-    if (!incoming) return
+    if (!incoming || refuge) return
+    if (incoming.kind === 'refugenote') {
+      toast({ group: 'refuge-in', text: <><b>{name(incoming.author)}</b> está un ratito en el Refugio. No hace falta preguntarle nada; si querés, dejale un mensajito o un audio.</>, art: { lottie: '1f54a_fe0f' } })
+      return
+    }
     if (incoming.kind === 'hug') {
       // como mucho tres corazones flotando a la vez, aunque lleguen muchos abrazos juntos
       setHearts((h) => (h.length >= 3 ? h : [...h, Date.now() + Math.random()]))
@@ -61,7 +68,7 @@ export function Celebrations() {
     }
     const l = LABEL[incoming.kind]
     if (l) toast({ text: <><b>{name(incoming.author)}</b> {l}</>, art: { lottie: '2728' } })
-  }, [incoming, name, toast])
+  }, [incoming, name, toast, refuge])
 
   return (
     <div className="hug-layer" aria-hidden>

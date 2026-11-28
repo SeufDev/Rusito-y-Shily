@@ -16,6 +16,8 @@ export const LABEL: Record<string, string> = {
   voucher: 'te dejó una raspadita',
   wish: 'pidió un deseo en una estrella',
   comfort: 'dejó un mensaje para tus días grises',
+  comfortaudio: 'te dejó un audio para cuando lo necesites',
+  plan: 'te compartió su plan para días difíciles',
   event: 'anotó algo en la agenda',
   media: 'sumó algo a Pelis y más',
   recipe: 'sumó una receta',

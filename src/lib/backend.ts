@@ -22,6 +22,8 @@ export interface Backend {
   remove(id: string): Promise<void>
   subscribe(cb: (c: Change) => void): () => void
   uploadPhoto(file: Blob): Promise<string>
+  /** Cualquier otro archivo (audios). Se lee con photoUrl. */
+  uploadFile(file: Blob, type: string, ext: string): Promise<string>
   photoUrl(ref: string): Promise<string>
 }
 
@@ -83,6 +85,12 @@ function supabaseBackend(): Backend {
     async uploadPhoto(file) {
       const path = `${new Date().getFullYear()}/${crypto.randomUUID()}.jpg`
       const { error } = await sb.storage.from('photos').upload(path, file, { contentType: 'image/jpeg' })
+      if (error) throw error
+      return path
+    },
+    async uploadFile(file, type, ext) {
+      const path = `audios/${crypto.randomUUID()}.${ext}`
+      const { error } = await sb.storage.from('photos').upload(path, file, { contentType: type })
       if (error) throw error
       return path
     },
@@ -165,6 +173,13 @@ function demoBackend(): Backend {
       return () => void listeners.delete(cb)
     },
     async uploadPhoto(file) {
+      return await new Promise<string>((res) => {
+        const r = new FileReader()
+        r.onload = () => res(String(r.result))
+        r.readAsDataURL(file)
+      })
+    },
+    async uploadFile(file) {
       return await new Promise<string>((res) => {
         const r = new FileReader()
         r.onload = () => res(String(r.result))

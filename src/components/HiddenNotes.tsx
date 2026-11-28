@@ -15,7 +15,7 @@ export const PLACES = [
   { id: '/cartas', label: 'las cartas' },
   { id: '/recuerdos', label: 'la caja de recuerdos' },
   { id: '/juntos', label: 'Juntos' },
-  { id: '/calma', label: 'el rincón de calma' },
+  { id: '/calma', label: 'el refugio' },
 ]
 
 /** Lucecitas que aparecen en cada sección cuando el otro te escondió una nota ahí. */

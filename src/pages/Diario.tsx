@@ -12,7 +12,7 @@ import { ConfirmDelete } from './Memories'
  * Diario personal: cada página es privada (solo la ve quien la escribió) hasta que
  * la persona decide compartirla. Las compartidas se pueden volver a hacer privadas.
  */
-type Page = { day: string; text: string; mood?: string; private?: boolean; sharedAt?: string }
+type Page = { day: string; text: string; mood?: string; prompt?: string; private?: boolean; sharedAt?: string }
 export function Diario() {
   const { add, update, remove, me } = useStore()
   const { other, P } = usePeople()
@@ -49,7 +49,8 @@ export function Diario() {
           <div className="stack-m">{shared.map((p) => (
             <article key={p.id} className="paper diary-page">
               <p className="eyebrow">{fmtDay(p.data.day, { weekday: 'long', day: 'numeric', month: 'long' })}{p.data.mood ? ` · ${m(p.data.mood)?.label}` : ''}</p>
-              <p className="paper-body">{p.data.text}</p>
+              {p.data.prompt && <p className="small muted"><i>{p.data.prompt}</i></p>}
+            <p className="paper-body">{p.data.text}</p>
             </article>
           ))}</div>
         </section>
@@ -68,6 +69,7 @@ export function Diario() {
                 <ConfirmDelete onYes={() => remove(p.id)} />
               </span>
             </div>
+            {p.data.prompt && <p className="small muted"><i>{p.data.prompt}</i></p>}
             <p className="paper-body">{p.data.text}</p>
           </motion.article>
         ))}</div>

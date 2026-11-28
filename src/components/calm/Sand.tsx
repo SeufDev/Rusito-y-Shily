@@ -202,7 +202,7 @@ export function Sand() {
       },
     }
     resize()
-    const ro = new ResizeObserver(() => { const r = wrap.current!.getBoundingClientRect(); if (Math.abs(r.width - W) > 2) resize() })
+    const ro = new ResizeObserver(() => { if (!wrap.current) return; const r = wrap.current.getBoundingClientRect(); if (Math.abs(r.width - W) > 2) resize() })
     ro.observe(wrap.current!)
     return () => { ro.disconnect(); stopScrape(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up) }
   }, [])

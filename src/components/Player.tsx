@@ -50,6 +50,13 @@ export function Player() {
   const queue = useMemo(() => tracksOf(s.list), [s.list])
   const patch = (p: Partial<Saved>) => setS((x) => { const n = { ...x, ...p }; save(n); return n })
 
+  // otra parte de la web (el Refugio, un audio) pide silencio
+  useEffect(() => {
+    const f = () => audio.current?.pause()
+    window.addEventListener('nl-player-pause', f)
+    return () => window.removeEventListener('nl-player-pause', f)
+  }, [])
+
   // volumen
   useEffect(() => {
     const a = audio.current

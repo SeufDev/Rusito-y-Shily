@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { BookHeart, CalendarHeart, Compass, Dices, Flower2, Gamepad2, Home, Mail, MoreHorizontal, PawPrint, Settings, Sparkles, UsersRound, Wind, X, type LucideIcon } from 'lucide-react'
+import { BookHeart, CalendarHeart, Compass, Dices, Flower2, Gamepad2, Home, Leaf, Mail, MoreHorizontal, PawPrint, Settings, Sparkles, UsersRound, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Seeds } from './ui'
+import { Door } from './Door'
 import { useSections, type SectionId } from '../lib/sections'
 
 type Sec = { id?: SectionId; to: string; label: string; icon: LucideIcon; group: string; main?: boolean }
@@ -18,7 +19,7 @@ export const SECTIONS: Sec[] = [
   { id: 'universo', to: '/universo', label: 'Universo', icon: Sparkles, group: 'Nuestro mundo' },
   { id: 'jardin', to: '/jardin', label: 'Jardín', icon: Flower2, group: 'Nuestro mundo' },
   { id: 'casita', to: '/casita', label: 'Casita', icon: PawPrint, group: 'Nuestro mundo' },
-  { id: 'calma', to: '/calma', label: 'Calma', icon: Wind, group: 'Nuestro mundo' },
+  { id: 'calma', to: '/calma', label: 'Refugio', icon: Leaf, group: 'Nuestro mundo' },
 ]
 
 function Link({ s, on, layoutId }: { s: Sec; on: boolean; layoutId: string }) {
@@ -67,6 +68,7 @@ export function Nav() {
           </button>
         </div>
         <div className="nav-foot">
+          <Door />
           <Seeds />
           <NavLink to="/ajustes" className="icon-btn" aria-label="Ajustes"><Settings size={18} strokeWidth={1.7} /></NavLink>
         </div>
@@ -98,6 +100,7 @@ export function Nav() {
       <div className="topbar">
         <span className="display">S & R</span>
         <div className="row gap-s">
+          <Door />
           <Seeds />
           <NavLink to="/ajustes" className="icon-btn" aria-label="Ajustes"><Settings size={18} strokeWidth={1.7} /></NavLink>
         </div>
