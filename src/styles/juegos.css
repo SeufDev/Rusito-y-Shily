@@ -77,3 +77,86 @@
 .medal { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 14px 8px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); opacity: .55; }
 .medal.on { opacity: 1; background: linear-gradient(180deg, rgba(225, 184, 102, .18), transparent), var(--card); }
 .medal-ico { font-size: 28px; }
+
+/* ---------- Etapa 3: tableros ---------- */
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; }
+.c4 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px; border-radius: 18px; background: color-mix(in srgb, var(--accent) 22%, var(--card-solid)); max-width: 420px; width: 100%; margin: 0 auto; }
+.c4-col { display: grid; gap: 4px; padding: 3px; border: 0; border-radius: 12px; background: transparent; cursor: pointer; transition: background .2s; }
+.c4.mine .c4-col:hover:not(:disabled) { background: rgba(255, 255, 255, .25); }
+.c4-col:disabled { cursor: default; }
+.c4-hole { position: relative; aspect-ratio: 1; border-radius: 50%; background: var(--bg, #fbf7f2); overflow: hidden; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .12); }
+.c4-hole i { position: absolute; inset: 2px; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .15); }
+.boxes { width: 100%; max-width: 380px; margin: 0 auto; display: block; touch-action: manipulation; }
+.bx-dot { fill: var(--ink); }
+.bx-line line { stroke: var(--line); stroke-width: 6; stroke-linecap: round; transition: stroke .2s; }
+.bx-line.can { cursor: pointer; }
+.bx-line.can:hover line { stroke: var(--accent); }
+.bx-line.on line { stroke: var(--ink); }
+.naval-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; max-width: 360px; width: 100%; margin: 0 auto; }
+.naval-grid.mine { max-width: 220px; gap: 2px; }
+.nv { aspect-ratio: 1; display: grid; place-items: center; border: 0; padding: 0; border-radius: 6px; background: rgba(127, 167, 201, .28); color: var(--ink); font-size: 15px; line-height: 1; }
+.naval-grid.mine .nv { font-size: 10px; border-radius: 4px; }
+button.nv:not(:disabled) { cursor: pointer; }
+button.nv:not(:disabled):hover { background: rgba(127, 167, 201, .5); }
+.nv.ship { background: #8f8aa0; }
+.nv.miss { background: rgba(127, 167, 201, .12); color: var(--muted, #8a8090); }
+.nv.hit { background: rgba(212, 143, 139, .45); }
+.chess { display: grid; grid-template-columns: repeat(8, 1fr); max-width: 420px; width: 100%; margin: 0 auto; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.ch-sq { position: relative; aspect-ratio: 1; border: 0; padding: 0; display: grid; place-items: center; background: #f3e7d6; cursor: pointer; }
+.ch-sq.dark { background: #c9a98a; }
+.ch-sq.last { box-shadow: inset 0 0 0 100px rgba(225, 184, 102, .35); }
+.ch-sq.sel { box-shadow: inset 0 0 0 3px var(--accent); }
+.ch-p { font-size: min(9vw, 40px); line-height: 1; user-select: none; }
+.ch-p.w { color: #fff; text-shadow: 0 0 1px #3b3340, 0 0 1px #3b3340, 0 1px 2px rgba(0, 0, 0, .35); }
+.ch-p.b { color: #3b3340; }
+.ch-dot { position: absolute; width: 26%; height: 26%; border-radius: 50%; background: rgba(59, 51, 64, .3); }
+.ch-cap { position: absolute; inset: 6%; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(212, 143, 139, .8); }
+.ppt-score { font-size: 40px; margin: 0; }
+.ppt-hands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ppt-hand { display: grid; gap: 4px; justify-items: center; padding: 16px 8px; border-radius: 18px; border: 1px solid var(--line); background: var(--card-solid); color: inherit; cursor: pointer; transition: transform .2s, border-color .2s; }
+.ppt-hand span { font-size: 42px; line-height: 1; }
+.ppt-hand:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+/* ---------- Etapa 3: palabras ---------- */
+.basta-letter { font-size: 64px; margin: 0; line-height: 1; }
+.basta-row { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; }
+.basta-table { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px 12px; align-items: center; }
+.basta-ans { text-align: left; border: 0; background: none; color: inherit; padding: 0; cursor: pointer; font: inherit; text-decoration: underline dotted color-mix(in srgb, var(--ink) 30%, transparent); }
+.basta-bad { text-decoration: line-through; opacity: .5; }
+@media (max-width: 480px) { .basta-row { grid-template-columns: 1fr; gap: 4px; } }
+.tipeo-phrase { font-size: 20px; line-height: 1.6; letter-spacing: .01em; padding: 14px 16px; border-radius: 16px; background: var(--card-solid); border: 1px solid var(--line); user-select: none; }
+.tipeo-phrase .ok { color: #5f9a62; }
+.tipeo-phrase .bad { color: var(--accent); background: rgba(212, 143, 139, .2); border-radius: 3px; }
+.secreta-chat { max-height: 320px; overflow: auto; }
+.chat-b { margin: 0; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: var(--card-solid); border: 1px solid var(--line); max-width: 85%; justify-self: start; }
+.chat-b.me { justify-self: end; border-radius: 14px 14px 4px 14px; background: var(--accent-soft); border-color: transparent; }
+.secreta-chat { display: grid; }
+.conn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.conn-item { display: grid; place-items: center; text-align: center; padding: 14px 6px; font-weight: 700; font-size: 14px; min-height: 64px; }
+@media (max-width: 480px) { .conn-grid { grid-template-columns: repeat(2, 1fr); } }
+.quien-text { font-size: clamp(22px, 3vw, 28px); line-height: 1.35; text-align: center; margin: 8px 0; }
+.escape-room { background: linear-gradient(160deg, rgba(165, 143, 201, .18), transparent 70%), var(--card); }
+.escape-locks { display: flex; gap: 8px; justify-content: center; }
+.escape-locks span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--card-solid); border: 1px solid var(--line); color: var(--muted, #8a8090); }
+.escape-locks span.open { background: rgba(141, 187, 143, .25); border-color: #8dbb8f; color: #5f9a62; }
+.escape-q { font-size: clamp(20px, 2.6vw, 25px); line-height: 1.35; text-align: center; margin: 0; }
+
+/* ---------- Etapa 3: dibujos ---------- */
+.sketch-cv { width: 100%; max-width: 420px; aspect-ratio: 1; margin: 0 auto; display: block; border-radius: 18px; border: 1px solid var(--line); background: #fffdf9; touch-action: none; cursor: crosshair; }
+.sketch-img { width: 100%; max-width: 420px; aspect-ratio: 1; display: block; margin: 0 auto; border-radius: 18px; border: 1px solid var(--line); object-fit: cover; background: #fffdf9; }
+.ink-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--card-solid); box-shadow: 0 0 0 1px var(--line); padding: 0; cursor: pointer; }
+.ink-dot.on { box-shadow: 0 0 0 2px var(--ink); }
+.size-dot { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card-solid); cursor: pointer; padding: 0; }
+.size-dot i { display: block; border-radius: 50%; background: var(--ink); }
+.size-dot.on { border-color: var(--ink); }
+.tele-text { font-size: 20px; line-height: 1.4; margin: 0; font-family: var(--font-display); }
+.tele-reveal .card { max-width: 460px; width: 100%; margin: 0 auto; }
+
+/* ---------- Etapa 3: en vivo y canción ---------- */
+.pong-cv { width: min(100%, 340px, calc(58vh * 300 / 420)); aspect-ratio: 300 / 420; margin: 0 auto; display: block; border-radius: 20px; background: linear-gradient(180deg, rgba(127, 167, 201, .14), rgba(212, 143, 139, .14)), var(--card-solid); border: 1px solid var(--line); touch-action: none; }
+.tag.on { background: rgba(141, 187, 143, .25); color: #4f8a52; }
+.adv-song { display: grid; gap: 10px; justify-items: center; padding: 18px; border-radius: 18px; background: var(--accent-soft); }
+.adv-song-btn { min-width: 180px; }
+.adv-song-bars { display: flex; gap: 6px; }
+.adv-song-bars i { width: 34px; height: 6px; border-radius: 4px; background: var(--line); }
+.adv-song-bars i.on { background: var(--accent); }

@@ -16,12 +16,13 @@ import { hashStr, shuffled } from '../../lib/trivia'
 type Guess = { deck: string; card: string; answer: string; mode: Mode; solved: boolean; used: number; pts: number; counts: boolean; day: string; chal?: string }
 type Chal = { to: Who; card: Card; deckName: string; mode: Mode }
 type StoredDeck = { name: string; emoji: string; cards: Card[] }
-type Mode = 'pistas' | 'emojis' | 'iniciales' | 'foto' | 'intruso' | 'masomenos' | 'ordenar' | 'dia' | 'mandar'
-const MODES: { id: Mode; title: string; sub: string; needs?: 'year' | 'emoji' | 'wiki' }[] = [
+type Mode = 'pistas' | 'emojis' | 'iniciales' | 'foto' | 'cancion' | 'intruso' | 'masomenos' | 'ordenar' | 'dia' | 'mandar'
+const MODES: { id: Mode; title: string; sub: string; needs?: 'year' | 'emoji' | 'wiki' | 'song' }[] = [
   { id: 'pistas', title: 'Pistas que se destapan', sub: 'Arranca la más difícil; cada pista nueva vale menos.' },
   { id: 'emojis', title: 'En emojis', sub: 'La respuesta contada solo con emojis.', needs: 'emoji' },
   { id: 'iniciales', title: 'Iniciales', sub: 'Solo las iniciales y cuántas letras tiene.' },
   { id: 'foto', title: 'Foto pixelada', sub: 'Arranca en cuadraditos y se va aclarando.', needs: 'wiki' },
+  { id: 'cancion', title: 'Canción', sub: 'Un segundo, dos, cinco… ¿quién canta?', needs: 'song' },
   { id: 'intruso', title: 'El intruso', sub: 'Cuatro cartas: una no es de este mazo.' },
   { id: 'masomenos', title: '¿Antes o después?', sub: '¿Cuál salió primero?', needs: 'year' },
   { id: 'ordenar', title: 'Ordenar en el tiempo', sub: 'Cuatro cartas, de la más vieja a la más nueva.', needs: 'year' },
@@ -71,7 +72,7 @@ export function Adivina() {
     if (view.mode === 'ordenar') return <Order deck={dk} onBack={back} />
     return <FreePlay deck={dk} mode={view.mode} onBack={back} />
   }
-  const has = (n?: string) => !n || deck?.cards.filter((c) => (n === 'year' ? c.year : n === 'emoji' ? c.emoji : c.wiki)).length >= (n === 'year' ? 4 : 1)
+  const has = (n?: string) => !n || deck?.cards.filter((c) => c[n as 'year' | 'emoji' | 'wiki' | 'song']).length >= (n === 'year' ? 4 : 1)
   return (
     <div className="stack-l">
       <div className="card adv-day">
@@ -141,7 +142,7 @@ function Round({ deck, card, mode, counts, chal, onBack, onNext }: { deck: Deck;
   const own = deck.author === me
   const realCounts = !!counts && !own
   const max = card.clues.length + (startsWithClue ? 0 : 1)
-  const used = shown + (mode === 'foto' ? pix : 0)
+  const used = shown + (mode === 'foto' || mode === 'cancion' ? pix : 0)
   const finish = async (solved: boolean) => {
     const pts = solved ? Math.max(1, max - used + (startsWithClue ? 1 : 0)) : 0
     setResult({ solved, pts })
@@ -166,6 +167,7 @@ function Round({ deck, card, mode, counts, chal, onBack, onNext }: { deck: Deck;
         {mode === 'emojis' && card.emoji && <p className="adv-emoji">{card.emoji}</p>}
         {mode === 'iniciales' && <p className="adv-init display">{initials(card.answer)}</p>}
         {mode === 'foto' && card.wiki && <Pixel title={card.wiki} level={result ? 9 : pix} />}
+        {mode === 'cancion' && card.song && <SongClip term={card.song} level={result ? 4 : pix} />}
         <div className="stack-s">
           {card.clues.slice(0, result ? card.clues.length : shown).map((c, i) => (
             <motion.p key={i} className="adv-clue" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }}><Lightbulb size={14} /> {c}</motion.p>
@@ -187,6 +189,7 @@ function Round({ deck, card, mode, counts, chal, onBack, onNext }: { deck: Deck;
             <AnimatePresence>{wrong > 0 && <motion.p key={wrong} className="small muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>No es esa. Probá otra o pedí una pista.</motion.p>}</AnimatePresence>
             <div className="row gap-s wrap">
               {mode === 'foto' && pix < 4 && <button className="btn ghost small" onClick={() => setPix(pix + 1)}>Más nítida</button>}
+              {mode === 'cancion' && pix < 3 && <button className="btn ghost small" onClick={() => setPix(pix + 1)}>Un poco más</button>}
               {shown < card.clues.length && <button className="btn ghost small" onClick={() => setShown(shown + 1)}><Lightbulb size={14} /> {shown ? 'Otra pista' : 'Una pista'}</button>}
               <button className="btn ghost small" onClick={() => finish(false)}>Me rindo</button>
             </div>
@@ -232,8 +235,51 @@ function Pixel({ title, level }: { title: string; level: number }) {
   return <div className="adv-pix">{img ? <canvas ref={cv} style={{ imageRendering: level >= LEVELS.length ? 'auto' : 'pixelated' }} /> : <span className="small muted">Buscando la foto…</span>}</div>
 }
 
+/** Fragmento de iTunes: se escucha 1, 2, 5 o 10 segundos según el nivel. */
+const SECS = [1, 2, 5, 10, 30]
+let jsonpN = 0
+function itunes(term: string): Promise<string> {
+  return new Promise((res, rej) => {
+    const cb = `__nlItunes${++jsonpN}`
+    const sc = document.createElement('script')
+    const clean = () => { delete (window as any)[cb]; sc.remove() }
+    const t = setTimeout(() => { clean(); rej(new Error('tiempo')) }, 8000)
+    ;(window as any)[cb] = (j: any) => { clearTimeout(t); clean(); const u = j?.results?.find((r: any) => r.previewUrl)?.previewUrl; u ? res(u) : rej(new Error('sin fragmento')) }
+    sc.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=3&country=AR&callback=${cb}`
+    sc.onerror = () => { clearTimeout(t); clean(); rej(new Error('red')) }
+    document.body.appendChild(sc)
+  })
+}
+function SongClip({ term, level }: { term: string; level: number }) {
+  const [url, setUrl] = useState('')
+  const [fail, setFail] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const au = useRef<HTMLAudioElement | null>(null)
+  const stop = useRef<number>(0)
+  useEffect(() => {
+    setUrl(''); setFail(false)
+    itunes(term).then(setUrl).catch(() => setFail(true))
+    return () => { au.current?.pause(); clearTimeout(stop.current) }
+  }, [term])
+  const play = () => {
+    if (!url) return
+    window.dispatchEvent(new Event('nl-player-pause'))
+    const a = (au.current ??= new Audio(url))
+    a.currentTime = 0; clearTimeout(stop.current)
+    a.play().then(() => setPlaying(true)).catch(() => setFail(true))
+    stop.current = window.setTimeout(() => { a.pause(); setPlaying(false) }, SECS[level] * 1000)
+  }
+  if (fail) return <p className="small muted">No pude traer la canción (puede ser la conexión). Usá las pistas.</p>
+  return (
+    <div className="adv-song">
+      <button className={`btn ${playing ? 'soft' : 'primary'} adv-song-btn`} disabled={!url || playing} onClick={play}>{!url ? 'Buscando…' : playing ? 'Sonando…' : `▶ Escuchar ${SECS[level]} s`}</button>
+      <div className="adv-song-bars">{SECS.slice(0, 4).map((s, i) => <i key={s} className={i <= level ? 'on' : ''} />)}</div>
+    </div>
+  )
+}
+
 function FreePlay({ deck, mode, onBack }: { deck: Deck; mode: Mode; onBack: () => void }) {
-  const pool = deck.cards.filter((c) => (mode === 'emojis' ? c.emoji : mode === 'foto' ? c.wiki : true))
+  const pool = deck.cards.filter((c) => (mode === 'emojis' ? c.emoji : mode === 'foto' ? c.wiki : mode === 'cancion' ? c.song : true))
   const [card, setCard] = useState(() => pick(pool))
   const [n, setN] = useState(0)
   if (!card) return <Empty art={{ lottie: '1f914' }}>Este mazo no tiene cartas para este modo.</Empty>
@@ -352,7 +398,7 @@ function SendChallenge({ decks, onBack }: { decks: Deck[]; onBack: () => void })
 }
 
 /* ---------- armar o editar un mazo propio ---------- */
-type CardDraft = { id?: string; answer: string; alts: string; clues: string; emoji: string; year: string }
+type CardDraft = { id?: string; answer: string; alts: string; clues: string; emoji: string; year: string; song: string }
 function DeckEditor({ deck, onClose }: { deck: Deck | 'new' | null; onClose: () => void }) {
   const { add, update, remove } = useStore()
   const stored = useItems<StoredDeck>('deck')
@@ -367,14 +413,14 @@ function DeckEditor({ deck, onClose }: { deck: Deck | 'new' | null; onClose: () 
     setKey(k)
     setName(existing?.data.name ?? '')
     setEmoji(existing?.data.emoji ?? '🃏')
-    setCards(existing ? existing.data.cards.map((c) => ({ id: c.id, answer: c.answer, alts: (c.alts ?? []).join(', '), clues: c.clues.join('\n'), emoji: c.emoji ?? '', year: c.year ? String(c.year) : '' })) : [{ answer: '', alts: '', clues: '', emoji: '', year: '' }])
+    setCards(existing ? existing.data.cards.map((c) => ({ id: c.id, answer: c.answer, alts: (c.alts ?? []).join(', '), clues: c.clues.join('\n'), emoji: c.emoji ?? '', year: c.year ? String(c.year) : '', song: c.song ?? '' })) : [{ answer: '', alts: '', clues: '', emoji: '', year: '', song: '' }])
   }
   const set = (i: number, p: Partial<CardDraft>) => setCards(cards.map((x, j) => (j === i ? { ...x, ...p } : x)))
   const valid = cards.filter((c) => c.answer.trim() && c.clues.trim())
   const save = async () => {
     const data: StoredDeck = {
       name: name.trim(), emoji: emoji.trim() || '🃏',
-      cards: valid.map((c) => ({ id: c.id ?? crypto.randomUUID().slice(0, 8), answer: c.answer.trim(), alts: c.alts.split(',').map((x) => x.trim()).filter(Boolean), clues: c.clues.split('\n').map((x) => x.trim()).filter(Boolean), emoji: c.emoji.trim() || undefined, year: +c.year || undefined })),
+      cards: valid.map((c) => ({ id: c.id ?? crypto.randomUUID().slice(0, 8), answer: c.answer.trim(), alts: c.alts.split(',').map((x) => x.trim()).filter(Boolean), clues: c.clues.split('\n').map((x) => x.trim()).filter(Boolean), emoji: c.emoji.trim() || undefined, year: +c.year || undefined, song: c.song.trim() || undefined })),
     }
     if (existing) await update<StoredDeck>(existing.id, data)
     else await add<StoredDeck>('deck', data)
@@ -397,14 +443,15 @@ function DeckEditor({ deck, onClose }: { deck: Deck | 'new' | null; onClose: () 
               <input className="input" style={{ width: 120 }} placeholder="Emojis" value={c.emoji} onChange={(e) => set(i, { emoji: e.target.value })} />
               <input className="input" style={{ width: 90 }} placeholder="Año" inputMode="numeric" value={c.year} onChange={(e) => set(i, { year: e.target.value.replace(/\D/g, '').slice(0, 4) })} />
             </div>
+            <input className="input" placeholder="Canción para el modo Canción (opcional): artista + tema" value={c.song} onChange={(e) => set(i, { song: e.target.value })} />
           </div>
         ))}
-        <button className="btn ghost" onClick={() => setCards([...cards, { answer: '', alts: '', clues: '', emoji: '', year: '' }])}><Plus size={15} /> Otra carta</button>
+        <button className="btn ghost" onClick={() => setCards([...cards, { answer: '', alts: '', clues: '', emoji: '', year: '', song: '' }])}><Plus size={15} /> Otra carta</button>
         <details className="card">
           <summary className="strong">Cargar muchas de una vez</summary>
           <p className="small muted mt-s">Una por línea: <code>Respuesta | pista difícil | pista | pista fácil</code></p>
           <textarea className="input mt-s" rows={5} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder="Messi | Nació en Rosario | Jugó en el Barcelona | Campeón del mundo en 2022" />
-          <button className="btn ghost small mt-s" disabled={!bulk.trim()} onClick={() => { setCards([...cards.filter((c) => c.answer.trim()), ...bulk.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length >= 2 && p[0]).map((p) => ({ answer: p[0], alts: '', clues: p.slice(1).join('\n'), emoji: '', year: '' }))]); setBulk('') }}>Agregar estas</button>
+          <button className="btn ghost small mt-s" disabled={!bulk.trim()} onClick={() => { setCards([...cards.filter((c) => c.answer.trim()), ...bulk.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length >= 2 && p[0]).map((p) => ({ answer: p[0], alts: '', clues: p.slice(1).join('\n'), emoji: '', year: '', song: '' }))]); setBulk('') }}>Agregar estas</button>
         </details>
         <div className="row gap-s wrap">
           <button className="btn primary" disabled={!name.trim() || !valid.length} onClick={save}>Guardar ({valid.length} cartas)</button>

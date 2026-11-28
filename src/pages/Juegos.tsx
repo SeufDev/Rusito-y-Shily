@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, RotateCw } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Art } from '../components/Art'
 import { celebrate, Empty, PageHead, useToast } from '../components/ui'
@@ -17,17 +17,39 @@ import { Ranking, useRankHidden, weeklyGame } from './juegos/Ranking'
 import { GAME_NAMES, totals, useScores } from '../lib/ranking'
 import '../styles/juegos.css'
 
+// Los juegos de la etapa 3 se cargan recién cuando se abren (el ajedrez pesa)
+const T = lazy(() => import('./juegos/Turnos').then((m) => ({ default: ({ g }: { g: string }) => ({ linea: <m.Linea />, cajitas: <m.Cajitas />, naval: <m.Naval />, ajedrez: <m.Ajedrez />, ppt: <m.Ppt /> } as Record<string, ReactNode>)[g] })))
+const M = lazy(() => import('./juegos/Mas').then((m) => ({ default: ({ g }: { g: string }) => ({ basta: <m.Basta />, tipeo: <m.Tipeo />, secreta: <m.Secreta />, quiensoy: <m.QuienSoy />, conexion: <m.Conexion />, quienlodijo: <m.QuienLoDijo />, escape: <m.EscapeRoom /> } as Record<string, ReactNode>)[g] })))
+const D = lazy(() => import('./juegos/Dibujos').then((m) => ({ default: ({ g }: { g: string }) => (g === 'dibujo' ? <m.Dibujo /> : <m.Teletipo />) })))
+const PongL = lazy(() => import('./juegos/Pong').then((m) => ({ default: m.Pong })))
+const wait = (n: ReactNode) => <Suspense fallback={<p className="muted center">Cargando…</p>}>{n}</Suspense>
+
 /**
  * Juegos de a dos, por turnos o sin apuro: cada uno juega cuando puede.
  * Nadie pierde nada y se puede abandonar cualquier partida.
  */
-type GameDef = { id: string; title: string; sub: string; art: { lottie?: string; img?: string }; el: () => ReactNode; group: 'diario' | 'temas' | 'dos' | 'conocer' }
+type GameDef = { id: string; title: string; sub: string; art: { lottie?: string; img?: string }; el: () => ReactNode; group: 'diario' | 'temas' | 'dos' | 'palabras' | 'juntos' | 'vivo' | 'conocer' }
 const GAMES: GameDef[] = [
   { id: 'palabra', title: 'Palabra del día', sub: 'La misma palabra para los dos, 6 intentos.', art: { lottie: '1f4da' }, el: () => <Palabra />, group: 'diario' },
   { id: 'adivina', title: 'Adiviná', sub: 'Bandas, pelis, animales, países… o los temas que armen.', art: { lottie: '1f914' }, el: () => <Adivina />, group: 'temas' },
   { id: 'trivia', title: 'Trivia', sub: 'Temas de fábrica y los que cargues vos.', art: { lottie: '1f31f' }, el: () => <Trivia />, group: 'temas' },
   { id: 'tateti', title: 'Ta-te-tí', sub: 'Por turnos, con los animalitos.', art: { lottie: '1f3b2' }, el: () => <TaTeTi />, group: 'dos' },
   { id: 'flor', title: 'La flor', sub: 'Dejale una palabra; la flor pierde pétalos.', art: { lottie: '1f337' }, el: () => <Flor />, group: 'dos' },
+  { id: 'linea', title: '4 en línea', sub: 'Tirá la ficha; cuatro seguidas gana.', art: { img: 'red_circle' }, el: () => wait(<T g="linea" />), group: 'dos' },
+  { id: 'cajitas', title: 'Timbiriche', sub: 'Unir puntitos y cerrar cajitas.', art: { img: 'package' }, el: () => wait(<T g="cajitas" />), group: 'dos' },
+  { id: 'naval', title: 'Batalla naval', sub: 'Un tiro por vez, hasta hundir todo.', art: { img: 'ship' }, el: () => wait(<T g="naval" />), group: 'dos' },
+  { id: 'ajedrez', title: 'Ajedrez', sub: 'Sin apuro: una jugada cada vez que entran.', art: { img: 'chess_pawn' }, el: () => wait(<T g="ajedrez" />), group: 'dos' },
+  { id: 'ppt', title: 'Piedra, papel o tijera', sub: 'Al mejor de cinco, a ciegas.', art: { img: 'scissors' }, el: () => wait(<T g="ppt" />), group: 'dos' },
+  { id: 'basta', title: 'Tutti frutti', sub: 'Una letra, ocho categorías. ¡Basta para mí!', art: { img: 'memo' }, el: () => wait(<M g="basta" />), group: 'palabras' },
+  { id: 'tipeo', title: 'Carrera de tipeo', sub: 'La misma frase: ¿quién la escribe más rápido?', art: { img: 'keyboard' }, el: () => wait(<M g="tipeo" />), group: 'palabras' },
+  { id: 'quiensoy', title: '¿Quién soy?', sub: 'Preguntas de sí o no hasta adivinar.', art: { img: 'bust_in_silhouette' }, el: () => wait(<M g="quiensoy" />), group: 'palabras' },
+  { id: 'conexion', title: 'Conexiones', sub: 'Dieciséis palabras, cuatro grupos escondidos.', art: { img: 'link' }, el: () => wait(<M g="conexion" />), group: 'palabras' },
+  { id: 'quienlodijo', title: '¿Quién lo dijo?', sub: 'Frases de acá adentro: ¿tuya o mía?', art: { img: 'left_speech_bubble' }, el: () => wait(<M g="quienlodijo" />), group: 'palabras' },
+  { id: 'secreta', title: 'Palabra secreta a medias', sub: 'Cada uno ve la mitad de las pistas.', art: { img: 'speech_balloon' }, el: () => wait(<M g="secreta" />), group: 'juntos' },
+  { id: 'dibujo', title: 'Dibujá y adiviná', sub: 'Uno dibuja, el otro adivina cuando entra.', art: { img: 'artist_palette' }, el: () => wait(<D g="dibujo" />), group: 'juntos' },
+  { id: 'teletipo', title: 'Teletipo de dibujos', sub: 'Frase, dibujo, frase… y al final se ve todo.', art: { img: 'pencil' }, el: () => wait(<D g="teletipo" />), group: 'juntos' },
+  { id: 'escape', title: 'Escape room', sub: 'Armale candados con cosas de ustedes.', art: { img: 'locked' }, el: () => wait(<M g="escape" />), group: 'juntos' },
+  { id: 'pong', title: 'Pong', sub: 'En vivo, los dos a la vez. O contra la compu.', art: { img: 'ping_pong' }, el: () => wait(<PongL />), group: 'vivo' },
   { id: 'preferis', title: '¿Qué preferís?', sub: 'Las respuestas del otro se destapan cuando contestás.', art: { lottie: '1f9c5' }, el: () => <Preferis />, group: 'conocer' },
   { id: 'probable', title: '¿Quién es más probable?', sub: 'Vos o el otro, sin pensar mucho.', art: { lottie: '1f440' }, el: () => <Probable />, group: 'conocer' },
   { id: 'quiz', title: '¿Cuánto me conocés?', sub: 'Preguntas sobre cada uno.', art: { lottie: '1f970' }, el: () => <Quiz />, group: 'conocer' },
@@ -37,6 +59,9 @@ const GROUPS: { id: GameDef['group']; label: string }[] = [
   { id: 'diario', label: 'Para hoy' },
   { id: 'temas', label: 'Con temas' },
   { id: 'dos', label: 'Por turnos' },
+  { id: 'palabras', label: 'Con palabras' },
+  { id: 'juntos', label: 'Del mismo lado' },
+  { id: 'vivo', label: 'En vivo' },
   { id: 'conocer', label: 'Para conocernos' },
 ]
 

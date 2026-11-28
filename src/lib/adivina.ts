@@ -1,8 +1,9 @@
 // Motor "Adiviná": un mazo es una lista de cartas. Sirve para cualquier tema.
 // Las pistas van de la más difícil a la más fácil. `year` habilita "Más o menos" y "Ordenar".
 // `wiki` es el título en Wikipedia en español, para el modo "Foto" (opcional).
+// `song` es lo que se busca en iTunes para el modo "Canción" (un pedacito de 30 s que se escucha de a poco).
 
-export type Card = { id: string; answer: string; alts?: string[]; clues: string[]; emoji?: string; year?: number; wiki?: string }
+export type Card = { id: string; answer: string; alts?: string[]; clues: string[]; emoji?: string; year?: number; wiki?: string; song?: string }
 export type Deck = { id: string; name: string; emoji: string; cards: Card[]; builtin?: boolean; author?: string }
 
 const d = (id: string, name: string, emoji: string, cards: Omit<Card, 'id'>[]): Deck => ({ id, name, emoji, builtin: true, cards: cards.map((c, i) => ({ ...c, id: `${id}-${i}` })) })
@@ -103,3 +104,12 @@ export function isRight(guess: string, c: Card) {
   return [c.answer, ...(c.alts ?? [])].some((x) => { const n = normAnswer(x); return n === g || lev(n, g) <= Math.floor(n.length / 6) })
 }
 export const initials = (s: string) => s.split(/\s+/).map((w) => w[0].toUpperCase() + '·'.repeat(Math.max(0, w.length - 1))).join('  ')
+
+/** Canciones para el modo "Canción" del mazo de bandas (se busca el fragmento en iTunes). */
+const SONGS: Record<string, string> = {
+  'Soda Stereo': 'Soda Stereo De música ligera', 'Los Fabulosos Cadillacs': 'Fabulosos Cadillacs Matador', 'Patricio Rey y sus Redonditos de Ricota': 'Redonditos de Ricota Ji ji ji',
+  Babasónicos: 'Babasónicos Irresponsables', Divididos: 'Divididos El arriero', Sumo: 'Sumo La rubia tarada', 'Los Piojos': 'Los Piojos Tan solo',
+  'Mercedes Sosa': 'Mercedes Sosa Gracias a la vida', 'Fito Páez': 'Fito Páez Mariposa tecknicolor', 'Charly García': 'Charly García Demoliendo hoteles',
+  'Andrés Calamaro': 'Andrés Calamaro Flaca', Tini: 'Tini Miénteme', Bizarrap: 'Bizarrap Quevedo Session 52', Duki: 'Duki She Don\'t Give a FO', Lali: 'Lali Disciplina',
+}
+for (const c of BUILTIN_DECKS[0].cards) if (SONGS[c.answer]) c.song = SONGS[c.answer]

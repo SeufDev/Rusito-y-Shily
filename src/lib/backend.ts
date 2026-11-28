@@ -25,7 +25,10 @@ export interface Backend {
   /** Cualquier otro archivo (audios). Se lee con photoUrl. */
   uploadFile(file: Blob, type: string, ext: string): Promise<string>
   photoUrl(ref: string): Promise<string>
+  /** Canal en vivo (no se guarda nada): para juegos en tiempo real como el Pong. */
+  live(name: string, onMsg: (m: any) => void): Live
 }
+export type Live = { send: (m: any) => void; close: () => void }
 
 /* ---------- Supabase: lo real, compartido entre los dos ---------- */
 function supabaseBackend(): Backend {
@@ -102,6 +105,11 @@ function supabaseBackend(): Backend {
       const url = data?.signedUrl ?? ''
       urlCache.set(ref, { url, exp: Date.now() + 3500_000 })
       return url
+    },
+    live(name, onMsg) {
+      const ch = sb.channel(`live-${name}`, { config: { broadcast: { self: false } } })
+      ch.on('broadcast', { event: 'm' }, (p) => onMsg(p.payload)).subscribe()
+      return { send: (m) => void ch.send({ type: 'broadcast', event: 'm', payload: m }), close: () => void sb.removeChannel(ch) }
     },
   }
 }
@@ -188,6 +196,12 @@ function demoBackend(): Backend {
     },
     async photoUrl(ref) {
       return ref
+    },
+    live(name, onMsg) {
+      if (!('BroadcastChannel' in window)) return { send: () => {}, close: () => {} }
+      const ch = new BroadcastChannel(`nl-live-${name}`)
+      ch.onmessage = (e) => onMsg(e.data)
+      return { send: (m) => ch.postMessage(m), close: () => ch.close() }
     },
   }
 }

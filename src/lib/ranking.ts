@@ -9,11 +9,11 @@ import { useStore } from './store'
  * Así nadie puede "cargarse" puntos y todo lo viejo cuenta igual.
  * Regla de oro: lo que cargó uno (una palabra, una pregunta, una carta) no le suma a ese mismo.
  */
-export type GameId = 'palabra' | 'trivia' | 'adivina' | 'tateti' | 'flor' | 'quiz' | 'linea' | 'naval' | 'cajitas' | 'ajedrez' | 'basta' | 'ppt' | 'tipeo' | 'pong' | 'dibujo' | 'escape' | 'secreta'
+export type GameId = 'palabra' | 'trivia' | 'adivina' | 'tateti' | 'flor' | 'quiz' | 'linea' | 'naval' | 'cajitas' | 'ajedrez' | 'basta' | 'ppt' | 'tipeo' | 'pong' | 'dibujo' | 'escape' | 'secreta' | 'quiensoy' | 'teletipo'
 export const GAME_NAMES: Record<GameId, string> = {
   palabra: 'Palabra del día', trivia: 'Trivia', adivina: 'Adiviná', tateti: 'Ta-te-tí', flor: 'La flor', quiz: '¿Cuánto me conocés?',
   linea: '4 en línea', naval: 'Batalla naval', cajitas: 'Timbiriche', ajedrez: 'Ajedrez', basta: 'Tutti frutti', ppt: 'Piedra, papel o tijera',
-  tipeo: 'Carrera de tipeo', pong: 'Pong', dibujo: 'Dibujá y adiviná', escape: 'Escape room', secreta: 'Palabra secreta a medias',
+  tipeo: 'Carrera de tipeo', pong: 'Pong', dibujo: 'Dibujá y adiviná', escape: 'Escape room', secreta: 'Palabra secreta a medias', quiensoy: '¿Quién soy?', teletipo: 'Teletipo de dibujos',
 }
 export type Ev = { who: Who; pts: number; day: string; game: GameId; duel?: boolean }
 export type Team = { day: string; game: GameId; pts: number }
@@ -54,8 +54,10 @@ export function scoreEvents(items: Iterable<Item>): { evs: Ev[]; team: Team[] } 
     const d = dayKey(new Date(g.updated_at))
     if (g.data.winner === 'a' || g.data.winner === 'b') evs.push({ who: g.data.winner, pts: g.data.pts ?? 3, day: d, game: g.data.game, duel: true })
     else if (g.data.winner === 'empate') { evs.push({ who: 'a', pts: 1, day: d, game: g.data.game }); evs.push({ who: 'b', pts: 1, day: d, game: g.data.game }) }
-    if (g.data.coop && g.data.done) team.push({ day: d, game: g.data.game, pts: g.data.teamPts ?? 3 })
+    if (g.data.coop && g.data.done && g.data.teamPts !== 0) team.push({ day: d, game: g.data.game, pts: g.data.teamPts ?? 3 })
   }
+  // Escape room: abrir todos los candados suma al equipo (menos pistas, más puntos)
+  for (const e of by('escape')) if (e.data.solvedAt) team.push({ day: dayKey(new Date(e.data.solvedAt)), game: 'escape', pts: Math.max(2, 5 - (e.data.hintsUsed ?? 0)) })
   // Puntos de equipo: coincidir en "¿Qué preferís?" y "¿Quién es más probable?"
   for (const k of ['wyr', 'mlt']) {
     const bucket = new Map<string, Item[]>()
@@ -96,7 +98,7 @@ export function useScores() {
 export function daysTogether(items: Iterable<Item>) {
   const by = new Map<string, Set<string>>()
   for (const i of items) {
-    if (!['wordle', 'trivans', 'guess', 'ttt', 'hang', 'quizans', 'wyr', 'mlt', 'match'].includes(i.kind) || !i.author) continue
+    if (!['wordle', 'trivans', 'guess', 'ttt', 'hang', 'quizans', 'wyr', 'mlt', 'match', 'escape'].includes(i.kind) || !i.author) continue
     const d = dayKey(new Date(i.updated_at ?? i.created_at))
     by.set(d, new Set([...(by.get(d) ?? []), i.author]))
   }
