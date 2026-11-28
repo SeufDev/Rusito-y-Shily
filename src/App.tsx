@@ -20,6 +20,9 @@ import Letters from './pages/Letters'
 import Memories from './pages/Memories'
 import Together from './pages/Together'
 import Agenda from './pages/Agenda'
+import Nosotros from './pages/Nosotros'
+import Futuro from './pages/Futuro'
+import Juegos from './pages/Juegos'
 import Calm from './pages/Calm'
 import Settings from './pages/Settings'
 const Universe = lazy(() => import('./pages/Universe'))
@@ -79,6 +82,9 @@ function Shell() {
                 <Route path="/cartas" element={gate('cartas', <Letters />)} />
                 <Route path="/recuerdos" element={gate('recuerdos', <Memories />)} />
                 <Route path="/agenda" element={gate('agenda', <Agenda />)} />
+                <Route path="/nosotros" element={gate('nosotros', <Nosotros />)} />
+                <Route path="/futuro" element={gate('futuro', <Futuro />)} />
+                <Route path="/juegos" element={gate('juegos', <Juegos />)} />
                 <Route path="/juntos" element={gate('juntos', <Together />)} />
                 <Route path="/calma" element={gate('calma', <Calm />)} />
                 <Route path="/ajustes" element={<Settings />} />

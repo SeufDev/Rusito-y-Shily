@@ -11,6 +11,7 @@ import { dayKey, fmtDay } from '../lib/dates'
 import { useCalmMotion } from '../lib/motion'
 import { useItems, usePeople, useStore } from '../lib/store'
 import { useSections, type SectionId } from '../lib/sections'
+import { Diario } from './Diario'
 
 type Letter = {
   to: Who
@@ -25,7 +26,7 @@ type Letter = {
 }
 
 export default function Letters() {
-  const [tab, setTab] = useState<'recibidas' | 'enviadas' | 'notas'>('recibidas')
+  const [tab, setTab] = useState<'recibidas' | 'enviadas' | 'notas' | 'diario'>('recibidas')
   const [write, setWrite] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
   return (
@@ -34,12 +35,12 @@ export default function Letters() {
         art={{ lottie: '1f48c' }}
         title="Cartas y secretos"
         sub="Cartas que se abren en una fecha, con una palabra secreta o “abrir cuando…”. Y notitas escondidas por toda la web."
-        right={tab === 'notas'
+        right={tab === 'diario' ? undefined : tab === 'notas'
           ? <button className="btn primary" onClick={() => setNoteOpen(true)}><Plus size={16} /> Esconder nota</button>
           : <button className="btn primary" onClick={() => setWrite(true)}><Feather size={16} /> Escribir</button>}
       />
-      <Segmented value={tab} onChange={setTab} options={[{ id: 'recibidas', label: 'Para mí' }, { id: 'enviadas', label: 'Las que escribí' }, { id: 'notas', label: 'Notas escondidas' }]} />
-      {tab !== 'notas' ? <LetterList mine={tab === 'enviadas'} /> : <Notes />}
+      <Segmented value={tab} onChange={setTab} options={[{ id: 'recibidas', label: 'Para mí' }, { id: 'enviadas', label: 'Las que escribí' }, { id: 'notas', label: 'Notas escondidas' }, { id: 'diario', label: 'Mi diario' }]} />
+      {tab === 'diario' ? <Diario /> : tab !== 'notas' ? <LetterList mine={tab === 'enviadas'} /> : <Notes />}
       <WriteLetter open={write} onClose={() => setWrite(false)} />
       <HideNote open={noteOpen} onClose={() => setNoteOpen(false)} />
     </div>
@@ -146,11 +147,20 @@ function ReadLetter({ letter, onClose, mine }: { letter: Item<Letter> | null; on
 const WHENS = ['me extrañes', 'no puedas dormir', 'tengas un día difícil', 'necesites reírte', 'estés orgullosa/o de vos', 'llueva', 'cumplamos un mes', 'quieras saber cuánto te quiero']
 
 function WriteLetter({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { add } = useStore()
+  const { add, update, remove, me } = useStore()
   const { other, P } = usePeople()
   const toast = useToast()
-  const [d, setD] = useState<Letter>({ to: other, title: '', lock: 'none', body: '' })
+  const drafts = useItems<Letter & { private: true }>('letterdraft').filter((x) => x.author === me)
+  const draft = drafts.at(-1)
+  const [d, setD] = useState<Letter>(() => (draft ? { ...draft.data, to: other } : { to: other, title: '', lock: 'none', body: '' }))
   const [word, setWord] = useState('')
+  const saveDraft = async () => {
+    const data = { ...d, to: other, private: true as const }
+    if (draft) await update(draft.id, data)
+    else await add('letterdraft', data)
+    toast({ text: 'Borrador guardado. Solo lo ves vos.', art: { lottie: '1f48c' } })
+    onClose()
+  }
   const [busy, setBusy] = useState(false)
   const ok = d.title.trim() && d.body?.trim() && (d.lock !== 'date' || d.date) && (d.lock !== 'word' || word.trim()) && (d.lock !== 'when' || d.when)
   const send = async () => {
@@ -160,6 +170,7 @@ function WriteLetter({ open, onClose }: { open: boolean; onClose: () => void }) 
       data = { ...data, sealed: await seal(d.body!, word), body: undefined }
     }
     await add<Letter>('letter', data)
+    for (const x of drafts) remove(x.id)
     toast({ text: <>Carta enviada a <b>{P[other].name}</b></>, art: { lottie: '1f48c' } })
     setD({ to: other, title: '', lock: 'none', body: '' })
     setWord('')
@@ -192,7 +203,11 @@ function WriteLetter({ open, onClose }: { open: boolean; onClose: () => void }) 
             <input className="input grow" placeholder="Pista (opcional)" value={d.hint ?? ''} onChange={(e) => setD({ ...d, hint: e.target.value })} />
           </div>
         )}
-        <button className="btn primary" disabled={!ok || busy} onClick={send}>{busy ? 'Sellando…' : 'Sellar y enviar'}</button>
+        <div className="row gap-s wrap">
+          <button className="btn primary" disabled={!ok || busy} onClick={send}>{busy ? 'Sellando…' : 'Sellar y enviar'}</button>
+          <button className="btn ghost" disabled={busy || !(d.title.trim() || d.body?.trim())} onClick={saveDraft}>Guardar borrador</button>
+          {draft && <span className="small muted">Seguís un borrador guardado</span>}
+        </div>
       </div>
     </Modal>
   )

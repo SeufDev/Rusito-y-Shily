@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react'
+import { Download, LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { Art } from '../components/Art'
 import { PageHead, useToast } from '../components/ui'
@@ -8,11 +8,15 @@ import { setCalmMotion, useCalmMotion } from '../lib/motion'
 import { usePeople, useStore, useItems } from '../lib/store'
 import { SECTIONS } from '../components/Nav'
 import { useSections, type SectionState } from '../lib/sections'
+import { useHomePrefs, WIDGETS } from '../lib/prefs'
+import { exportAll } from '../lib/exportar'
 
 const AVATARS = ['1f98a', '1f431', '1f43c', '1f43b', '1f981', '1f43a', '1f42e', '1f438', '1f984', '1f427', '1f994', '1f9a6', '1f9a5', '1f422', '1f424', '1f98b', '1f407', '1f426', '1f989', '1f42c']
 
 export default function Settings() {
-  const { settings, saveSettings, me } = useStore()
+  const { settings, saveSettings, me, items } = useStore()
+  const { shows, toggle } = useHomePrefs()
+  const [exporting, setExporting] = useState('')
   const { P } = usePeople()
   const calm = useCalmMotion()
   const toast = useToast()
@@ -75,6 +79,22 @@ export default function Settings() {
             )
           })}
         </div>
+      </section>
+      <section className="card stack-m">
+        <h3 className="section-t">Qué ves en Hoy</h3>
+        <p className="small muted">Es solo para vos: {P[me === 'a' ? 'b' : 'a'].name} elige lo suyo.</p>
+        <div className="chips">
+          {WIDGETS.map((w) => <button key={w.id} className={`chip ${shows(w.id) ? 'on' : ''}`} onClick={() => toggle(w.id)}>{w.label}</button>)}
+        </div>
+      </section>
+      <section className="card stack-m">
+        <h3 className="section-t">Guardar una copia de todo</h3>
+        <p className="small muted">Baja un .zip con todo lo que ves acá (cartas, recuerdos con sus fotos, agenda, listas, juegos…) para guardarlo donde quieras. Lo privado de {P[me === 'a' ? 'b' : 'a'].name} no entra.</p>
+        <button className="btn ghost" disabled={!!exporting} onClick={async () => {
+          try { await exportAll([...items.values()], me, settings.people, setExporting); toast({ text: 'Copia descargada', art: { lottie: '1f381' } }) }
+          catch (e) { toast({ text: `No se pudo armar la copia (${(e as Error).message})` }) }
+          finally { setExporting('') }
+        }}><Download size={15} /> {exporting || 'Descargar copia (.zip)'}</button>
       </section>
       <section className="card stack-m">
         <h3 className="section-t">En este dispositivo</h3>

@@ -10,25 +10,25 @@ import { useCalmMotion } from '../lib/motion'
 import { useItems, usePeople, useStore } from '../lib/store'
 import { ConfirmDelete } from './Memories'
 import { Watchlist } from './Watchlist'
+import { Recetas } from './Recetas'
 
-type Tab = 'deseos' | 'lista' | 'ruleta' | 'raspaditas' | 'quiz'
+type Tab = 'lista' | 'ruleta' | 'recetas' | 'raspaditas'
 export default function Together() {
-  const [tab, setTab] = useState<Tab>('deseos')
+  const [tab, setTab] = useState<Tab>('lista')
   return (
     <div className="stack-l">
-      <PageHead art={{ lottie: '1f3b2' }} title="Juntos" sub="Cosas para hacer de a dos, aunque haya kilómetros en el medio." />
-      <Segmented value={tab} onChange={setTab} options={[{ id: 'deseos', label: 'Lista de sueños' }, { id: 'lista', label: 'Pelis y más' }, { id: 'ruleta', label: 'Ruleta de citas' }, { id: 'raspaditas', label: 'Raspaditas' }, { id: 'quiz', label: '¿Cuánto me conocés?' }]} />
-      {tab === 'deseos' && <Bucket />}
+      <PageHead art={{ lottie: '1f3b2' }} title="Citas y pelis" sub="Cosas para hacer de a dos, aunque haya kilómetros en el medio." />
+      <Segmented value={tab} onChange={setTab} options={[{ id: 'lista', label: 'Pelis y más' }, { id: 'ruleta', label: 'Ruleta de citas' }, { id: 'recetas', label: 'Recetario' }, { id: 'raspaditas', label: 'Raspaditas' }]} />
       {tab === 'lista' && <Watchlist />}
       {tab === 'ruleta' && <Roulette />}
       {tab === 'raspaditas' && <Vouchers />}
-      {tab === 'quiz' && <Quiz />}
+      {tab === 'recetas' && <Recetas />}
     </div>
   )
 }
 
 type Bucket = { text: string; done?: boolean; doneAt?: string }
-function Bucket() {
+export function Bucket() {
   const { add, update, remove, me } = useStore()
   const { name } = usePeople()
   const calm = useCalmMotion()
@@ -248,7 +248,7 @@ function ScratchCard({ v, from }: { v: Item<Voucher>; from: string }) {
 
 type Quiz = { q: string; options: string[]; answer: number }
 type QuizAns = { quiz: string; choice: number }
-function Quiz() {
+export function Quiz() {
   const { add, me } = useStore()
   const { other, P, name } = usePeople()
   const toast = useToast()

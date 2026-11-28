@@ -19,6 +19,7 @@ export default function Home() {
   const { me, P } = usePeople()
   const n = daysTogether(settings.start) + 1
   const { visible } = useSections()
+  const { shows } = useHomePrefs()
   return (
     <motion.div className="stack-l" variants={stagger} initial="hidden" animate="show">
       <motion.section variants={rise} className="hero">
@@ -31,14 +32,17 @@ export default function Home() {
       </motion.section>
 
       <div className="grid-home">
-        <motion.div variants={rise}><Clocks /></motion.div>
-        <motion.div variants={rise}><Thinking /></motion.div>
-        <motion.div variants={rise} className="span-2"><MoodCheck /></motion.div>
-        <motion.div variants={rise} className="span-2"><DailyQuestion /></motion.div>
-        <motion.div variants={rise}><GardenGlance /></motion.div>
-        <motion.div variants={rise}><Countdown /></motion.div>
+        {shows('clocks') && <motion.div variants={rise}><Clocks /></motion.div>}
+        {shows('thinking') && <motion.div variants={rise}><Thinking /></motion.div>}
+        {shows('mood') && <motion.div variants={rise} className="span-2"><MoodCheck /></motion.div>}
+        {shows('question') && <motion.div variants={rise} className="span-2"><DailyQuestion /></motion.div>}
+        {shows('countdown') && <motion.div variants={rise}><Countdown /></motion.div>}
+        {shows('throwback') && <motion.div variants={rise}><Throwback /></motion.div>}
+        {shows('activity') && <motion.div variants={rise}><Activity /></motion.div>}
+        {shows('glance') && <motion.div variants={rise}><GardenGlance /></motion.div>}
         <motion.div variants={rise} className="span-2"><Vase /></motion.div>
       </div>
+      <Link to="/ajustes" className="small muted link-soft center-x">Elegir qué tarjetas ver en Hoy <ArrowRight size={12} /></Link>
     </motion.div>
   )
 }
@@ -112,6 +116,7 @@ function Thinking() {
         </motion.span>
       </motion.button>
       <p className="strong">Estoy pensando en vos</p>
+      <Gestures />
       <p className="muted small">
         {received ? `${P[other].name} te mandó ${received} ${received === 1 ? 'abrazo' : 'abrazos'} hoy` : 'Tocalo cuando te acuerdes del otro'}
         {sent ? ` · enviaste ${sent}` : ''}
@@ -127,7 +132,11 @@ function MoodCheck() {
   const moods = useItems<Mood>('mood')
   const today = dayKey()
   const mine = moods.filter((m) => m.author === me && m.data.day === today).at(-1)
-  const theirs = moods.filter((m) => m.author === other).at(-1)
+  // Es de cada día: el estado del otro se ve solo si es de su “hoy” (en su huso horario). Al día siguiente arranca en blanco.
+  const profiles = useItems<{ who: Who; tz: string }>('profile')
+  const theirTz = profiles.find((p) => p.data.who === other)?.data.tz
+  const theirToday = theirTz ? new Date().toLocaleDateString('en-CA', { timeZone: theirTz }) : today
+  const theirs = moods.filter((m) => m.author === other && (m.data.day === theirToday || m.data.day === today)).at(-1)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Mood>({ day: today, mood: '' })
   const start = () => {
@@ -171,9 +180,9 @@ function MoodCheck() {
               <Art lottie={m(theirs.data.mood)!.lottie} size={54} />
               <div>
                 <b>{m(theirs.data.mood)!.label}</b>
-                <div className="small muted">{theirs.data.day === today ? 'hoy' : ago(theirs.updated_at)}{theirs.data.need ? ` · ${theirs.data.need}` : ''}</div>
+                <div className="small muted">hoy, {ago(theirs.updated_at)}{theirs.data.need ? ` · ${theirs.data.need}` : ''}</div>
                 {theirs.data.note && <div className="small quote">“{theirs.data.note}”</div>}
-                {soft.includes(theirs.data.mood) && theirs.data.day === today && (
+                {soft.includes(theirs.data.mood) && (
                   <Link to="/calma" className="small link-soft">Dejale un mensajito para días grises <ArrowRight size={12} /></Link>
                 )}
               </div>
@@ -318,6 +327,9 @@ function GardenGlance() {
 import { petById } from '../lib/content'
 import { useSections } from '../lib/sections'
 import { useAgenda } from './Agenda'
+import { useHomePrefs } from '../lib/prefs'
+import { detail, GESTURES, LABEL } from '../lib/activity'
+import { Photo } from '../components/Photo'
 
 function Countdown() {
   const { settings } = useStore()
@@ -367,6 +379,97 @@ function Vase() {
           )
         })}
       </div>
+    </div>
+  )
+}
+
+/* ---------- Gestos rápidos: uno de cada tipo cada 10 minutos, sin presión de responder ---------- */
+function Gestures() {
+  const { add, me } = useStore()
+  const { other, P } = usePeople()
+  const toast = useToast()
+  const list = useItems<{ type: string }>('gesture')
+  const today = dayKey()
+  const got = list.filter((g) => g.author === other && dayKey(new Date(g.created_at)) === today)
+  const lastGot = got.at(-1)
+  const send = (id: string) => {
+    const g = GESTURES.find((x) => x.id === id)!
+    const recent = list.find((x) => x.author === me && x.data.type === id && Date.now() - Date.parse(x.created_at) < 10 * 60_000)
+    if (!recent) add('gesture', { type: id })
+    toast({ group: 'gesture-out', text: <>{g.sent} a <b>{P[other].name}</b></>, art: { lottie: g.lottie } })
+  }
+  return (
+    <div className="gestures">
+      {GESTURES.map((g) => (
+        <button key={g.id} className="gesture" onClick={() => send(g.id)} title={g.label} aria-label={`Mandar: ${g.label}`}>
+          <Art lottie={g.lottie} size={26} play="still" />
+          <span>{g.label}</span>
+        </button>
+      ))}
+      {lastGot && <p className="small muted gesture-got">{P[other].name} {GESTURES.find((x) => x.id === lastGot.data.type)?.got ?? 'te mandó algo'} · {ago(lastGot.created_at)}</p>}
+    </div>
+  )
+}
+
+/* ---------- Un día como hoy (o un recuerdo al azar) ---------- */
+type Mem = { title: string; date: string; text?: string; photo?: string; place?: string }
+function Throwback() {
+  const memories = useItems<Mem>('memory')
+  const { visible } = useSections()
+  const today = dayKey()
+  const md = today.slice(5)
+  const d = today.slice(8)
+  const same = memories.filter((m) => m.data.date < today && m.data.date.slice(5) === md)
+  const sameDay = memories.filter((m) => m.data.date < today && m.data.date.slice(8) === d)
+  const pool = same.length ? same : sameDay.length ? sameDay : memories
+  const pick = pool.length ? pool[Math.abs(Math.floor(hashDay(today) * pool.length)) % pool.length] : undefined
+  if (!visible('recuerdos')) return null
+  if (!pick)
+    return (
+      <Link to="/recuerdos" className="card glance-row tall">
+        <Art lottie="1f4f8" size={52} />
+        <div className="grow"><b>Un día como hoy</b><div className="small muted">Cuando guarden recuerdos, acá aparece uno cada día.</div></div>
+        <ArrowRight size={16} />
+      </Link>
+    )
+  const label = same.length ? `Un día como hoy, en ${pick.data.date.slice(0, 4)}` : sameDay.length ? `Un ${Number(d)} como hoy, en ${fmtDay(pick.data.date, { month: 'long' })}` : 'Un recuerdo al azar'
+  return (
+    <Link to="/recuerdos" className="card throwback">
+      {pick.data.photo && <Photo path={pick.data.photo} className="throwback-img" alt={pick.data.title} />}
+      <div>
+        <p className="eyebrow">{label}</p>
+        <b className="display">{pick.data.title}</b>
+        {pick.data.text && <p className="small muted clamp-2">{pick.data.text}</p>}
+      </div>
+    </Link>
+  )
+}
+const hashDay = (k: string) => {
+  let h = 0
+  for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 100003
+  return h / 100003
+}
+
+/* ---------- Lo último que hizo el otro ---------- */
+function Activity() {
+  const { items, version } = useStore()
+  const { other, name } = usePeople()
+  const list = useMemo(() => {
+    const out = [...items.values()].filter((i) => i.author === other && LABEL[i.kind] && !i.data?.private && i.kind !== 'mood' && i.kind !== 'water' && i.kind !== 'care')
+    return out.sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 5)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, version, other])
+  return (
+    <div className="card">
+      <p className="eyebrow">Lo último de {name(other)}</p>
+      {list.length ? (
+        <ul className="activity">
+          {list.map((i) => {
+            const det = detail(i.kind, i.data ?? {})
+            return <li key={i.id}><span>{LABEL[i.kind].replace(/^te /, 'te ')}{det ? <>: <b>{det.length > 40 ? det.slice(0, 40) + '…' : det}</b></> : null}</span><span className="small muted">{ago(i.created_at)}</span></li>
+          })}
+        </ul>
+      ) : <p className="small muted">Todavía nada por acá.</p>}
     </div>
   )
 }

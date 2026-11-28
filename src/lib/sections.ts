@@ -1,7 +1,7 @@
 import type { Who } from './config'
 import { useStore } from './store'
 
-export type SectionId = 'universo' | 'jardin' | 'casita' | 'cartas' | 'recuerdos' | 'agenda' | 'juntos' | 'calma'
+export type SectionId = 'universo' | 'jardin' | 'casita' | 'cartas' | 'recuerdos' | 'agenda' | 'nosotros' | 'futuro' | 'juntos' | 'juegos' | 'calma'
 export type SectionState = 'on' | 'off' | Who
 
 /**
@@ -16,6 +16,9 @@ export const SECTION_DEFAULTS: Record<SectionId, SectionState> = {
   cartas: 'on',
   recuerdos: 'on',
   agenda: 'on',
+  nosotros: 'on',
+  futuro: 'on',
+  juegos: 'on',
   juntos: 'on',
   calma: 'on',
 }

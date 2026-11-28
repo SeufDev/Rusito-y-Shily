@@ -41,7 +41,9 @@ drop policy if exists "items: leer" on public.items;
 drop policy if exists "items: crear" on public.items;
 drop policy if exists "items: editar" on public.items;
 drop policy if exists "items: borrar" on public.items;
-create policy "items: leer" on public.items for select to authenticated using (public.my_who() is not null);
+-- Lo marcado como privado ("private": true) solo lo puede leer quien lo escribió.
+create policy "items: leer" on public.items for select to authenticated
+  using (public.my_who() is not null and (author = public.my_who() or coalesce(data->>'private', 'false') <> 'true'));
 create policy "items: crear" on public.items for insert to authenticated with check (author = public.my_who());
 create policy "items: editar" on public.items for update to authenticated using (public.my_who() is not null) with check (public.my_who() is not null);
 create policy "items: borrar" on public.items for delete to authenticated using (author = public.my_who());

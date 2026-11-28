@@ -1,30 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { ACHIEVEMENTS, useGame } from '../lib/game'
+import { GESTURES, LABEL } from '../lib/activity'
 import { useCalmMotion } from '../lib/motion'
 import { usePeople, useStore } from '../lib/store'
 import { Art } from './Art'
 import { celebrate, useToast } from './ui'
 
 const SEEN = 'nl-achievements-seen'
-const LABEL: Record<string, string> = {
-  water: 'regó el jardín',
-  plot: 'plantó algo nuevo',
-  letter: 'te escribió una carta',
-  note: 'escondió algo para vos en algún lado…',
-  memory: 'guardó un recuerdo',
-  capsule: 'enterró una cápsula del tiempo',
-  answer: 'respondió la pregunta del día',
-  mood: 'contó cómo está hoy',
-  care: 'pasó por la casita a mimar a los animalitos',
-  outfit: 'te armó un outfit',
-  pet: 'adoptó un animalito nuevo',
-  song: 'agregó una canción',
-  voucher: 'te dejó una raspadita',
-  wish: 'pidió un deseo en una estrella',
-  comfort: 'dejó un mensaje para tus días grises',
-}
-
 /** Logros nuevos y lo que hace el otro en vivo, siempre suave. */
 export function Celebrations() {
   const { unlocked } = useGame()
@@ -69,6 +52,11 @@ export function Celebrations() {
       // como mucho tres corazones flotando a la vez, aunque lleguen muchos abrazos juntos
       setHearts((h) => (h.length >= 3 ? h : [...h, Date.now() + Math.random()]))
       toast({ group: 'hug-in', text: <><b>{name(incoming.author)}</b> está pensando en vos</>, art: { lottie: '1f497' } })
+      return
+    }
+    if (incoming.kind === 'gesture') {
+      const g = GESTURES.find((x) => x.id === incoming.data?.type)
+      if (g) toast({ group: 'gesture-in', text: <><b>{name(incoming.author)}</b> {g.got}</>, art: { lottie: g.lottie } })
       return
     }
     const l = LABEL[incoming.kind]

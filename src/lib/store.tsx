@@ -57,8 +57,11 @@ export function StoreProvider({ me, children }: { me: Who; children: ReactNode }
         if (c.type === 'delete') map.current.delete(c.id)
         else {
           const isNew = !map.current.has(c.item.id)
+          const shared = !c.item.data?.private
+          // una página de diario que el otro decide compartir también avisa
+          const nowShared = !isNew && c.item.kind === 'diary' && c.item.data?.sharedAt && !map.current.get(c.item.id)?.data?.sharedAt
+          if ((isNew || nowShared) && shared && c.item.author && c.item.author !== meRef.current) setIncoming(c.item)
           map.current.set(c.item.id, c.item)
-          if (isNew && c.item.author && c.item.author !== meRef.current) setIncoming(c.item)
         }
         bump()
       })
@@ -184,13 +187,14 @@ export function useStore() {
   return c
 }
 export function useItems<T = any>(kind: string): Item<T>[] {
-  const { items, version } = useStore()
+  const { items, version, me } = useStore()
   return useMemo(() => {
     const out: Item<T>[] = []
-    for (const i of items.values()) if (i.kind === kind) out.push(i as Item<T>)
+    // Lo marcado como privado solo lo ve quien lo escribió (la base también lo bloquea: ver supabase/schema.sql).
+    for (const i of items.values()) if (i.kind === kind && !(i.data?.private && i.author !== me)) out.push(i as Item<T>)
     return out.sort((x, y) => (x.created_at < y.created_at ? -1 : 1))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, version, kind])
+  }, [items, version, kind, me])
 }
 export function usePeople() {
   const { settings, me, other } = useStore()

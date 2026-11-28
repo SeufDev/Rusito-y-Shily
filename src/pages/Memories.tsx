@@ -35,8 +35,19 @@ function Timeline({ firsts }: { firsts: boolean }) {
   const { name } = usePeople()
   const { remove, me } = useStore()
   const all = useItems<Memory>('memory')
+  const { P } = usePeople()
+  const [year, setYear] = useState('')
+  const [who, setWho] = useState<'' | 'a' | 'b'>('')
+  const [q, setQ] = useState('')
+  const years = useMemo(() => [...new Set(all.map((m) => m.data.date.slice(0, 4)))].sort().reverse(), [all])
   const groups = useMemo(() => {
-    const list = all.filter((m) => !firsts || m.data.first).sort((a, b) => (a.data.date < b.data.date ? 1 : -1))
+    const t = q.trim().toLowerCase()
+    const list = all
+      .filter((m) => !firsts || m.data.first)
+      .filter((m) => !year || m.data.date.startsWith(year))
+      .filter((m) => !who || m.author === who)
+      .filter((m) => !t || [m.data.title, m.data.text, m.data.place].join(' ').toLowerCase().includes(t))
+      .sort((a, b) => (a.data.date < b.data.date ? 1 : -1))
     const g = new Map<string, typeof list>()
     list.forEach((m) => {
       const k = m.data.date.slice(0, 7)
@@ -44,9 +55,19 @@ function Timeline({ firsts }: { firsts: boolean }) {
       g.get(k)!.push(m)
     })
     return [...g]
-  }, [all, firsts])
+  }, [all, firsts, year, who, q])
+  const filters = all.length > 2 && (
+    <div className="row gap-s wrap mem-filters">
+      <input className="input grow small-input" placeholder="Buscar en los recuerdos…" value={q} onChange={(e) => setQ(e.target.value)} />
+      {years.length > 1 && <select className="input small-input" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Año"><option value="">Todos los años</option>{years.map((y) => <option key={y}>{y}</option>)}</select>}
+      <select className="input small-input" value={who} onChange={(e) => setWho(e.target.value as '' | 'a' | 'b')} aria-label="Quién lo guardó"><option value="">Los dos</option><option value="a">Guardados por {P.a.name}</option><option value="b">Guardados por {P.b.name}</option></select>
+    </div>
+  )
+  if (!groups.length && (q || year || who)) return <div className="stack-l">{filters}<p className="muted">No hay recuerdos con ese filtro.</p></div>
   if (!groups.length) return <Empty art={{ lottie: firsts ? '2728' : '1f4f8' }}>{firsts ? 'La primera llamada, el primer “te quiero”, la primera foto juntos… Todo lo que fue primera vez va acá.' : 'La caja está esperando su primer recuerdo.'}</Empty>
   return (
+    <div className="stack-l">
+    {filters}
     <div className="timeline">
       {groups.map(([month, list]) => (
         <section key={month}>
@@ -74,6 +95,7 @@ function Timeline({ firsts }: { firsts: boolean }) {
           ))}
         </section>
       ))}
+    </div>
     </div>
   )
 }
