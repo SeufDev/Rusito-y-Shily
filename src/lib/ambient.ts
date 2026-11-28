@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 
 /**
  * Sonidos ambiente hechos en vivo con Web Audio (sin archivos): lluvia, olas, viento, fueguito,
- * pajaritos, grillos, arroyo y ruido marrón. Siguen sonando aunque se cambie de sección.
+ * pajaritos, grillos, arroyo, ruido marrón y el ronroneo de un gatito. Siguen sonando aunque se cambie de sección.
  */
-export type Channel = 'lluvia' | 'olas' | 'viento' | 'fuego' | 'pajaros' | 'grillos' | 'arroyo' | 'marron'
+export type Channel = 'lluvia' | 'olas' | 'viento' | 'fuego' | 'pajaros' | 'grillos' | 'arroyo' | 'marron' | 'ronroneo'
 type Built = { out: GainNode; stop: () => void }
 
 const LS = 'nl-ambient'
@@ -324,6 +324,65 @@ const BUILD: Record<Channel, (a: Ambient, ctx: AudioContext) => Built> = {
       filters.forEach((f, i) => f.frequency.setTargetAtTime([700, 1400, 2600][i] * (0.75 + Math.random() * 0.6), ctx.currentTime, 0.03))
     })
     return { out, stop: () => { jit(); src.stop() } }
+  },
+  /**
+   * Ronroneo: el gato hace vibrar la garganta unas 25 veces por segundo, al soltar y al tomar aire.
+   * Ruido grave cortado en pulsitos (25 por segundo) que sube y baja con una respiración lenta:
+   * al soltar el aire es más fuerte y grave; al tomarlo, más suave y un poquito más agudo.
+   */
+  ronroneo: (a, ctx) => {
+    const out = ctx.createGain()
+    const src = a.noise('brown')
+    const lp = filter(ctx, 'lowpass', 1100)
+    const pulse = ctx.createGain(); pulse.gain.value = 0
+    const osc = ctx.createOscillator(); osc.frequency.value = 25
+    const shape = ctx.createWaveShaper()
+    const curve = new Float32Array(1024)
+    for (let i = 0; i < curve.length; i++) { const x = (i / (curve.length - 1)) * 2 - 1; curve[i] = x > -0.2 ? Math.pow((x + 0.2) / 1.2, 1.6) : 0 }
+    shape.curve = curve
+    osc.connect(shape).connect(pulse.gain)
+    const breath = ctx.createGain(); breath.gain.value = 0
+    src.connect(lp).connect(pulse).connect(breath)
+    // pecho (grave), garganta y un poquito de aire por la nariz
+    const chest = filter(ctx, 'bandpass', 150, 1.1); const cg = ctx.createGain(); cg.gain.value = 1.8
+    const throat = filter(ctx, 'bandpass', 420, 1.4); const tg = ctx.createGain(); tg.gain.value = 0.55
+    const air = filter(ctx, 'highpass', 1400); const ag = ctx.createGain(); ag.gain.value = 0.05
+    breath.connect(chest).connect(cg).connect(out)
+    breath.connect(throat).connect(tg).connect(out)
+    const hiss = a.noise('pink')
+    const hissAmp = ctx.createGain(); hissAmp.gain.value = 0
+    hiss.connect(air).connect(hissAmp).connect(ag).connect(out)
+    osc.start()
+    let alive = true
+    let timer = 0
+    let t = ctx.currentTime + 0.15
+    const plan = () => {
+      if (!alive) return
+      while (t < ctx.currentTime + 5) {
+        const ex = 1.35 + Math.random() * 0.5, inh = 1.0 + Math.random() * 0.35, gap = 0.1 + Math.random() * 0.12
+        const lo = 0.85 + Math.random() * 0.15
+        // soltar el aire
+        osc.frequency.setValueAtTime(23 + Math.random() * 1.5, t)
+        breath.gain.setValueAtTime(0.02, t)
+        breath.gain.linearRampToValueAtTime(lo, t + 0.22)
+        breath.gain.linearRampToValueAtTime(lo * 0.9, t + ex - 0.28)
+        breath.gain.linearRampToValueAtTime(0.02, t + ex)
+        hissAmp.gain.setValueAtTime(0, t)
+        hissAmp.gain.linearRampToValueAtTime(0.6, t + 0.3)
+        hissAmp.gain.linearRampToValueAtTime(0, t + ex)
+        // tomar el aire
+        const t1 = t + ex + gap
+        osc.frequency.setValueAtTime(26 + Math.random() * 1.5, t1)
+        breath.gain.setValueAtTime(0.02, t1)
+        breath.gain.linearRampToValueAtTime(lo * 0.55, t1 + 0.25)
+        breath.gain.linearRampToValueAtTime(lo * 0.5, t1 + inh - 0.22)
+        breath.gain.linearRampToValueAtTime(0.02, t1 + inh)
+        t = t1 + inh + gap
+      }
+      timer = window.setTimeout(plan, 1000)
+    }
+    plan()
+    return { out, stop: () => { alive = false; clearTimeout(timer); src.stop(); hiss.stop(); osc.stop() } }
   },
   marron: (a, ctx) => {
     const out = ctx.createGain()

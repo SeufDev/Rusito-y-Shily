@@ -11,12 +11,14 @@ export const CHANNELS: { id: Channel; label: string; art: { lottie?: string; img
   { id: 'grillos', label: 'Grillos', art: { lottie: '1f997' } },
   { id: 'arroyo', label: 'Arroyo', art: { img: 'water_wave' } },
   { id: 'marron', label: 'Ruido suave', art: { img: 'cloud' } },
+  { id: 'ronroneo', label: 'Ronroneo', art: { lottie: '1f431' } },
 ]
 const MIXES: { label: string; set: Partial<Record<Channel, number>> }[] = [
   { label: 'Tarde de lluvia', set: { lluvia: 0.7, fuego: 0.35 } },
   { label: 'Playa de noche', set: { olas: 0.7, grillos: 0.25, viento: 0.15 } },
   { label: 'Bosque', set: { pajaros: 0.55, arroyo: 0.4, viento: 0.2 } },
   { label: 'Para dormir', set: { marron: 0.6, lluvia: 0.3 } },
+  { label: 'Gatito en la falda', set: { ronroneo: 0.7, lluvia: 0.2, fuego: 0.25 } },
 ]
 
 /** Mezclador de sonidos ambiente generados en vivo. */
