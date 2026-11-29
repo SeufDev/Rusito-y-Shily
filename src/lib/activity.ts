@@ -38,6 +38,8 @@ export const LABEL: Record<string, string> = {
   ttt: 'arrancó una partida de ta-te-tí',
   hang: 'te dejó una palabra para adivinar',
   diary: 'te compartió una página de su diario',
+  de_log: 'estudió alemán',
+  de_res: 'sumó algo a la Mediathek',
   guesschal: 'te mandó un desafío en Adiviná',
   trivtopic: 'cargó un tema nuevo de trivia',
   deck: 'armó un mazo nuevo para Adiviná',
