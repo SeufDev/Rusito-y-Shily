@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { BookHeart, CalendarHeart, House, Compass, Dices, Flower2, Gamepad2, Home, Leaf, Mail, MoreHorizontal, PawPrint, Settings, Sparkles, UsersRound, X, type LucideIcon } from 'lucide-react'
+import { BookHeart, CalendarHeart, House, Compass, Languages, Dices, Flower2, Gamepad2, Home, Leaf, Mail, MoreHorizontal, PawPrint, Settings, Sparkles, UsersRound, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Seeds } from './ui'
@@ -18,6 +18,7 @@ export const SECTIONS: Sec[] = [
   { id: 'futuro', to: '/futuro', label: 'Futuro', icon: Compass, group: 'Lo nuestro' },
   { id: 'juntos', to: '/juntos', label: 'Citas y pelis', icon: Dices, group: 'Para hacer de a dos' },
   { id: 'juegos', to: '/juegos', label: 'Juegos', icon: Gamepad2, group: 'Para hacer de a dos' },
+  { id: 'deutsch', to: '/deutsch', label: 'Deutsch', icon: Languages, group: 'Para hacer de a dos' },
   { id: 'universo', to: '/universo', label: 'Universo', icon: Sparkles, group: 'Nuestro mundo' },
   { id: 'jardin', to: '/jardin', label: 'Jardín', icon: Flower2, group: 'Nuestro mundo' },
   { id: 'casita', to: '/casita', label: 'Casita', icon: PawPrint, group: 'Nuestro mundo' },
