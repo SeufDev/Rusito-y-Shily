@@ -1,31 +1,22 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { HashRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { Celebrations } from './components/Celebrations'
-import { HiddenNotes } from './components/HiddenNotes'
+import { PrimeraClave } from './components/Clave'
+import { Estrella } from './components/Estrella'
 import { Lock } from './components/Lock'
 import { Nav } from './components/Nav'
 import { Player } from './components/Player'
 import { Sky } from './components/Sky'
 import { ToastHost } from './components/ui'
 import { backend } from './lib/backend'
-import type { Who } from './lib/config'
+import { PREVIEW_RODRI, type Who } from './lib/config'
 import { useCalmMotion } from './lib/motion'
 import { StoreProvider } from './lib/store'
-import { useSections, type SectionId } from './lib/sections'
-import Home from './pages/Home'
-import Garden from './pages/Garden'
-import Pet from './pages/Pet'
-import Letters from './pages/Letters'
-import Memories from './pages/Memories'
-import Together from './pages/Together'
-import Agenda from './pages/Agenda'
-import Nosotros from './pages/Nosotros'
-import Futuro from './pages/Futuro'
-import Juegos from './pages/Juegos'
+import Inicio from './pages/Inicio'
 import Calm from './pages/Calm'
+import { Diario } from './pages/Diario'
+import Rincon from './pages/Rincon'
 import Settings from './pages/Settings'
-import Hogar from './pages/Hogar'
 import { HogarFx } from './components/HogarFx'
 const Universe = lazy(() => import('./pages/Universe'))
 // La vista previa publicada usa un router en memoria (el visor no deja pasar rutas en el #).
@@ -33,15 +24,31 @@ const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : HashRou
 
 export default function App() {
   const [me, setMe] = useState<Who | null | undefined>(undefined)
+  // la primera vez que Shil entra después del cambio elige su contraseña propia
+  const [needsPw, setNeedsPw] = useState<boolean | undefined>(undefined)
   const calm = useCalmMotion()
   useEffect(() => {
-    backend.session().then(setMe)
+    backend.session().then(async (w) => {
+      // el refugio es solo de ella: si quedó abierta otra sesión, se cierra
+      if (w === 'b' && !PREVIEW_RODRI) { await backend.signOut(); w = null }
+      setMe(w)
+    })
   }, [])
+  useEffect(() => {
+    if (me !== 'a') { setNeedsPw(false); return }
+    setNeedsPw(undefined)
+    backend.estado().then((e) => {
+      setNeedsPw(!!e?.needsPassword)
+      if (e?.resetOpen && !e.needsPassword) backend.cerrarNueva().catch(() => {})
+    }).catch(() => setNeedsPw(false))
+  }, [me])
   return (
     <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
       <Sky />
       {me === undefined ? null : !me ? (
         <Lock onOpen={setMe} />
+      ) : needsPw === undefined ? null : needsPw ? (
+        <PrimeraClave onDone={() => setNeedsPw(false)} />
       ) : (
         <ToastHost>
           <StoreProvider me={me}>
@@ -57,8 +64,6 @@ export default function App() {
 
 function Shell() {
   const loc = useLocation()
-  const { visible } = useSections()
-  const gate = (id: SectionId, el: ReactNode) => (visible(id) ? el : <Navigate to="/" replace />)
   useEffect(() => { window.scrollTo({ top: 0 }) }, [loc.pathname])
   const full = loc.pathname === '/universo'
   return (
@@ -76,31 +81,21 @@ function Shell() {
           >
             <Suspense fallback={<div className="boot"><div className="boot-dot" /></div>}>
               <Routes location={loc}>
-                <Route path="/" element={<Home />} />
-                <Route path="/universo" element={gate('universo', <Universe />)} />
-                <Route path="/jardin" element={gate('jardin', <Garden />)} />
-                <Route path="/casita" element={gate('casita', <Pet />)} />
-                <Route path="/mascota" element={<Navigate to="/casita" replace />} />
-                <Route path="/cartas" element={gate('cartas', <Letters />)} />
-                <Route path="/recuerdos" element={gate('recuerdos', <Memories />)} />
-                <Route path="/agenda" element={gate('agenda', <Agenda />)} />
-                <Route path="/nosotros" element={gate('nosotros', <Nosotros />)} />
-                <Route path="/futuro" element={gate('futuro', <Futuro />)} />
-                <Route path="/juegos" element={gate('juegos', <Juegos />)} />
-                <Route path="/juntos" element={gate('juntos', <Together />)} />
-                <Route path="/hogar" element={gate('hogar', <Hogar />)} />
-                <Route path="/calma" element={gate('calma', <Calm />)} />
+                <Route path="/" element={<Inicio />} />
+                <Route path="/calma" element={<Calm />} />
+                <Route path="/diario" element={<Diario />} />
+                <Route path="/rincon" element={<Rincon />} />
+                <Route path="/universo" element={<Universe />} />
                 <Route path="/ajustes" element={<Settings />} />
-                <Route path="*" element={<Home />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
           </motion.div>
         </AnimatePresence>
       </main>
-      <HiddenNotes place={loc.pathname} />
-      <Celebrations />
       <HogarFx />
       <Player />
+      <Estrella />
     </div>
   )
 }

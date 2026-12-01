@@ -1,6 +1,6 @@
-import { Lock, Pencil, Share2 } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { useItems, usePeople, useStore } from '../../lib/store'
+import { useItems, useStore } from '../../lib/store'
 import { Art } from '../Art'
 import { useToast } from '../ui'
 
@@ -19,11 +19,9 @@ type Plan = { fields: Record<string, string>; private: boolean }
 
 export function DayPlan() {
   const { add, update, me } = useStore()
-  const { other, P } = usePeople()
   const toast = useToast()
   const plans = useItems<Plan>('plan')
   const mine = plans.find((p) => p.author === me)
-  const theirs = plans.find((p) => p.author === other && !p.data.private)
   const [edit, setEdit] = useState(!mine)
   const [f, setF] = useState<Record<string, string>>(mine?.data.fields ?? {})
   const filled = FIELDS.filter((x) => mine?.data.fields[x.id]?.trim())
@@ -59,23 +57,11 @@ export function DayPlan() {
           </div>
           <div className="row gap-s wrap">
             <button className="btn ghost" onClick={() => { setF(mine.data.fields); setEdit(true) }}><Pencil size={14} /> Cambiarlo</button>
-            <button className="btn ghost" onClick={() => update<Plan>(mine.id, { ...mine.data, private: !mine.data.private })}>
-              {mine.data.private ? <><Share2 size={14} /> Compartirlo con {P[other].name}</> : <><Lock size={14} /> Volverlo solo mío</>}
-            </button>
           </div>
-          <p className="small muted">{mine.data.private ? `Es solo tuyo. Si lo compartís, ${P[other].name} va a saber mejor cómo acompañarte.` : `${P[other].name} lo puede leer, para saber cómo acompañarte.`}</p>
+          <p className="small muted">Es solo tuyo.</p>
         </>
       )}
-      {theirs && (
-        <section className="stack-m">
-          <h3 className="section-t">El plan de {P[other].name}, para saber cómo acompañar</h3>
-          <div className="plan-read">
-            {FIELDS.filter((x) => theirs.data.fields[x.id]).map((x) => (
-              <div key={x.id} className="card plan-card"><Art {...x.art} size={30} play="still" /><div><p className="eyebrow">{x.t}</p><p className="pre">{theirs.data.fields[x.id]}</p></div></div>
-            ))}
-          </div>
-        </section>
-      )}
+
     </div>
   )
 }

@@ -27,9 +27,16 @@ export interface Backend {
   photoUrl(ref: string): Promise<string>
   /** Borra un archivo subido (por ejemplo, una canción que se saca de la lista). */
   removeFile(ref: string): Promise<void>
+  /** La contraseña de Shil: si todavía no eligió una propia y si Rodri le habilitó elegir una nueva. null si no se pudo saber. */
+  estado(): Promise<Estado | null>
+  /** Guarda la contraseña nueva de Shil (la primera vez, desde Ajustes, o cuando se habilitó por olvido). */
+  nuevaClave(clave: string): Promise<boolean>
+  /** Si se había habilitado una contraseña nueva pero entró con la de siempre, se vuelve a cerrar. */
+  cerrarNueva(): Promise<void>
   /** Canal en vivo (no se guarda nada): para juegos en tiempo real como el Pong. */
   live(name: string, onMsg: (m: any) => void): Live
 }
+export type Estado = { needsPassword: boolean; resetOpen: boolean }
 export type Live = { send: (m: any) => void; close: () => void }
 
 /* ---------- Supabase: lo real, compartido entre los dos ---------- */
@@ -108,6 +115,19 @@ function supabaseBackend(): Backend {
       urlCache.set(ref, { url, exp: Date.now() + 3500_000 })
       return url
     },
+    async estado() {
+      const { data, error } = await sb.rpc('refugio_estado')
+      if (error || !data) return null
+      return { needsPassword: !!data.needs_password, resetOpen: !!data.reset_open }
+    },
+    async nuevaClave(clave) {
+      const { data, error } = await sb.rpc('refugio_nueva_clave', { clave })
+      if (error) throw error
+      return data === true
+    },
+    async cerrarNueva() {
+      await sb.rpc('refugio_cerrar')
+    },
     async removeFile(ref) {
       if (ref.startsWith('data:')) return
       await sb.storage.from('photos').remove([ref])
@@ -156,7 +176,8 @@ function demoBackend(): Backend {
       }
     },
     async signIn(who, password) {
-      const ok = password.trim().toLowerCase() === DEMO_PASSWORDS[who]
+      const own = who === 'a' ? demoRefugio().pw : undefined
+      const ok = own ? password === own : password.trim().toLowerCase() === DEMO_PASSWORDS[who]
       if (ok) try { localStorage.setItem('nl-demo-session', who) } catch { /* */ }
       return ok
     },
@@ -204,6 +225,21 @@ function demoBackend(): Backend {
       return ref
     },
     async removeFile() {},
+    async cerrarNueva() {
+      const r = demoRefugio()
+      if (r.open) localStorage.setItem('nl-demo-refugio', JSON.stringify({ pw: r.pw }))
+    },
+    async estado() {
+      const r = demoRefugio()
+      return { needsPassword: !r.pw, resetOpen: !!r.open }
+    },
+    async nuevaClave(clave) {
+      const r = demoRefugio()
+      const who = localStorage.getItem('nl-demo-session')
+      if (!(who === 'a' || r.open)) return false
+      localStorage.setItem('nl-demo-refugio', JSON.stringify({ pw: clave }))
+      return true
+    },
     live(name, onMsg) {
       if (!('BroadcastChannel' in window)) return { send: () => {}, close: () => {} }
       const ch = new BroadcastChannel(`nl-live-${name}`)
@@ -224,4 +260,9 @@ export async function shrinkImage(file: File, max = 1400, quality = 0.84): Promi
   c.height = Math.round(bmp.height * s)
   c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
   return await new Promise((res) => c.toBlob((b) => res(b!), 'image/jpeg', quality))
+}
+
+/** Vista previa: la contraseña de Shil y si se habilitó elegir una nueva ({"open": true} a mano para probar). */
+function demoRefugio(): { pw?: string; open?: boolean } {
+  try { return JSON.parse(localStorage.getItem('nl-demo-refugio') || '{}') } catch { return {} }
 }

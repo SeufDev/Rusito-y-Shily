@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ambient, type Channel } from '../../lib/ambient'
 import type { Item } from '../../lib/backend'
 import { dayKey, fmtDay, pad } from '../../lib/dates'
-import { TRACKS } from '../../lib/music'
+import { useTracks } from '../../lib/music'
 import { useItems, useStore } from '../../lib/store'
 import { Art } from '../Art'
 import { Empty, useToast } from '../ui'
@@ -226,7 +226,7 @@ export function MoodColors() {
 }
 
 /* ---------- Preguntas suaves: una pregunta amable, la respuesta va al diario privado ---------- */
-const SOFT = [
+export const SOFT = [
   '¿Qué necesita tu cuerpo ahora mismo?',
   '¿Qué le dirías a una amiga que se siente como vos hoy?',
   '¿Qué cosa chiquita te haría sentir un poco mejor?',
@@ -274,6 +274,7 @@ export function RefugeMusic() {
   const { update, me } = useStore()
   const mine = useItems<{ who: string; refugeSongs?: string[] }>('profile').find((p) => p.data.who === me)
   const chosen = mine?.data.refugeSongs ?? []
+  const TRACKS = useTracks().of('a')
   const [picking, setPicking] = useState(false)
   const [cur, setCur] = useState<string | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -290,7 +291,7 @@ export function RefugeMusic() {
     play(list[(i + 1) % list.length].id)
   }
   const toggle = (id: string) => mine && update(mine.id, { ...mine.data, refugeSongs: chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id] })
-  if (!TRACKS.length) return <Empty art={{ lottie: '1f3b6' }}>Todavía no hay canciones cargadas en la web. Cuando estén, acá armás tu lista tranquila.</Empty>
+  if (!TRACKS.length) return <Empty art={{ lottie: '1f3b6' }}>Todavía no hay canciones. Subilas desde el reproductor (abajo, en la lista) y acá armás tu lista tranquila.</Empty>
   return (
     <div className="stack-m">
       <audio ref={audio} src={TRACKS.find((t) => t.id === cur)?.url} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={next} />

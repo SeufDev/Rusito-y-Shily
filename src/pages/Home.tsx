@@ -513,7 +513,7 @@ function Activity() {
 }
 
 /* ---------- El saludo según la hora, el clima y la estación ---------- */
-function CozyLine() {
+export function CozyLine() {
   const { me } = useStore()
   const south = useSouth()
   const profiles = useItems<{ who: Who; place?: Place }>('profile')

@@ -82,6 +82,8 @@ export function StoreProvider({ me, children }: { me: Who; children: ReactNode }
   const add = useCallback(
     async <T,>(kind: string, data: T) => {
       const now = new Date().toISOString()
+      // en el refugio todo lo nuevo es solo de quien lo escribe (la base también lo bloquea: supabase/refugio.sql)
+      if (kind !== 'settings' && data && typeof data === 'object') data = { ...data, private: true }
       const item: Item<T> = { id: crypto.randomUUID(), kind, data, author: me, created_at: now, updated_at: now }
       map.current.set(item.id, item)
       bump()
@@ -92,6 +94,7 @@ export function StoreProvider({ me, children }: { me: Who; children: ReactNode }
   )
   const update = useCallback(async <T,>(id: string, data: T) => {
     const cur = map.current.get(id)
+    if (cur?.data?.private && data && typeof data === 'object' && !(data as { private?: boolean }).private) data = { ...data, private: true }
     if (cur) map.current.set(id, { ...cur, data, updated_at: new Date().toISOString() })
     bump()
     await backend.update(id, data)

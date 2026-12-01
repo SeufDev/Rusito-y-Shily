@@ -9,14 +9,15 @@ import { useCalmMotion } from '../lib/motion'
 import { backend } from '../lib/backend'
 import { describeFile, fmtTime, readMeta, useTracks, type Meta, type SongFile, type Track } from '../lib/music'
 import { useToast } from './ui'
-import { useItems, usePeople, useStore } from '../lib/store'
+import { usePeople, useStore } from '../lib/store'
 
 type Repeat = 'off' | 'all' | 'one'
 type Saved = { list: Who; id?: string; t?: number; vol: number; muted: boolean; shuffle: boolean; repeat: Repeat }
 const KEY = 'nl-player'
-function load(me: Who): Saved {
-  const base: Saved = { list: me, vol: 0.8, muted: false, shuffle: false, repeat: 'all' }
-  try { return { ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return base }
+function load(): Saved {
+  const base: Saved = { list: 'a', vol: 0.8, muted: false, shuffle: false, repeat: 'all' }
+  // el refugio tiene una sola lista: la de Shil
+  try { return { ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}'), list: 'a' } } catch { return base }
 }
 function save(s: Saved) {
   try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* */ }
@@ -33,14 +34,13 @@ function useMeta(t?: Track) {
 
 /** Reproductor flotante. Cada perfil tiene su lista: canciones subidas desde acá (y las de src/audios). */
 export function Player() {
-  const { me, other, P } = usePeople()
-  const { update, add, remove } = useStore()
+  const { me } = usePeople()
+  const { add, remove } = useStore()
   const toast = useToast()
   const { all: TRACKS, of: tracksOf } = useTracks()
-  const profiles = useItems<any>('profile')
   const calm = useCalmMotion()
   const audio = useRef<HTMLAudioElement>(null)
-  const [s, setS] = useState<Saved>(() => load(me))
+  const [s, setS] = useState<Saved>(() => load())
   const [cur, setCur] = useState<Track | undefined>()
   // la última que sonaba vuelve apenas está su enlace (las subidas tardan un instante)
   const restored = useRef(false)
@@ -56,7 +56,7 @@ export function Player() {
   const [buffered, setBuffered] = useState(0)
   const [open, setOpen] = useState(false)
   const [listOpen, setListOpen] = useState(false)
-  const [tab, setTab] = useState<Who>(s.list)
+  const tab: Who = 'a'
   const history = useRef<string[]>([])
   const meta = useMeta(cur)
   const queue = useMemo(() => tracksOf(s.list), [s.list, tracksOf])
@@ -153,29 +153,13 @@ export function Player() {
     else setPlaying(false)
   }
 
-  // "qué está escuchando" para que el otro lo vea
-  const mine = profiles.find((p) => p.data.who === me)
-  const lastShared = useRef('')
-  useEffect(() => {
-    if (!mine) return
-    const listening = playing && cur ? { id: cur.id, title: meta.title || cur.title, artist: meta.artist || cur.artist, at: new Date().toISOString() } : null
-    const key = listening ? listening.id + listening.title : ''
-    if (key === lastShared.current) return
-    lastShared.current = key
-    const t = setTimeout(() => update(mine.id, { ...mine.data, listening }), 1200)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, cur?.id, meta.title])
-  const theirs = profiles.find((p) => p.data.who === other)?.data.listening as { id: string; title: string; artist: string; at: string } | null | undefined
-  const theirsFresh = theirs && Date.now() - new Date(theirs.at).getTime() < 20 * 60_000 ? theirs : null
-
   // controles del celular / teclas multimedia
   useEffect(() => {
     if (!('mediaSession' in navigator) || !cur) return
     navigator.mediaSession.metadata = new MediaMetadata({
       title: meta.title || cur.title,
-      artist: meta.artist || cur.artist || P[s.list].name,
-      album: meta.album || `Lista de ${P[s.list].name}`,
+      artist: meta.artist || cur.artist || '',
+      album: meta.album || 'Tu música',
       artwork: meta.cover ? [{ src: meta.cover, sizes: '512x512' }] : [],
     })
     const h: [MediaSessionAction, MediaSessionActionHandler][] = [
@@ -217,7 +201,7 @@ export function Player() {
     }
     setUploading('')
     if (fileIn.current) fileIn.current.value = ''
-    if (ok) toast({ text: ok > 1 ? `${ok} canciones nuevas en la lista de ${P[owner].name}` : `Canción nueva en la lista de ${P[owner].name}`, art: { lottie: '1f3b6' } })
+    if (ok) toast({ text: ok > 1 ? `${ok} canciones nuevas en tu lista` : 'Canción nueva en tu lista', art: { lottie: '1f3b6' } })
   }
   const removeTrack = async (t: Track) => {
     if (!t.itemId || !t.ref) return
@@ -227,8 +211,8 @@ export function Player() {
   }
 
   const VolIcon = s.muted || s.vol === 0 ? VolumeX : s.vol < 0.5 ? Volume1 : Volume2
-  const title = cur ? meta.title || cur.title : 'Nuestra música'
-  const artist = cur ? meta.artist || cur.artist || `Lista de ${P[s.list].name}` : TRACKS.length ? 'Elegí una canción' : 'Todavía no hay canciones'
+  const title = cur ? meta.title || cur.title : 'Tu música'
+  const artist = cur ? meta.artist || cur.artist || 'Tu música' : TRACKS.length ? 'Elegí una canción' : 'Todavía no hay canciones'
   const pct = dur ? (time / dur) * 100 : 0
 
   return (
@@ -250,7 +234,7 @@ export function Player() {
               <Cover src={meta.cover} seed={cur?.id ?? 'x'} size={42} spin={playing && !calm} />
               <span className="mini-text">
                 <b>{title}</b>
-                <span>{theirsFresh && !playing ? `${P[other].name} escucha: ${theirsFresh.title}` : artist}</span>
+                <span>{artist}</span>
               </span>
             </button>
             <button className="pl-btn" onClick={toggle} aria-label={playing ? 'Pausar' : 'Reproducir'} disabled={!TRACKS.length}>
@@ -263,7 +247,7 @@ export function Player() {
           <motion.div key="big" className="pl-big" initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.98 }} transition={{ type: 'spring', damping: 28, stiffness: 300 }}>
             {meta.cover && <div className="big-glow-wrap"><div className="big-glow" style={{ backgroundImage: `url(${meta.cover})` }} /></div>}
             <div className="big-top">
-              <span className="eyebrow"><Headphones size={13} /> Lista de {P[s.list].name}</span>
+              <span className="eyebrow"><Headphones size={13} /> Tu música</span>
               <button className="icon-btn" onClick={() => { setOpen(false); setListOpen(false) }} aria-label="Achicar"><ChevronDown size={18} /></button>
             </div>
             <Cover src={meta.cover} seed={cur?.id ?? 'x'} size={200} spin={false} breathe={playing && !calm} />
@@ -307,30 +291,18 @@ export function Player() {
                 <button className="pl-btn sm" onClick={() => patch({ muted: !s.muted })} aria-label={s.muted ? 'Activar sonido' : 'Silenciar'}><VolIcon size={17} /></button>
                 <input type="range" min={0} max={1} step={0.01} value={s.muted ? 0 : s.vol} onChange={(e) => patch({ vol: +e.target.value, muted: false })} aria-label="Volumen" style={{ ['--v' as string]: `${(s.muted ? 0 : s.vol) * 100}%` }} />
               </div>
-              <button className={`pl-btn sm ${listOpen ? 'on' : ''}`} onClick={() => { setTab(s.list); setListOpen(!listOpen) }} aria-label="Lista de reproducción" title="Lista de reproducción"><ListMusic size={18} /></button>
+              <button className={`pl-btn sm ${listOpen ? 'on' : ''}`} onClick={() => setListOpen(!listOpen)} aria-label="Lista de reproducción" title="Lista de reproducción"><ListMusic size={18} /></button>
             </div>
-            {theirsFresh && (
-              <button className="together-now" onClick={() => { const t = TRACKS.find((x) => x.id === theirsFresh.id); if (t) play(t, t.owners.includes(other) ? other : me) }}>
-                <span className="eq on"><i /><i /><i /></span>
-                <span><b>{P[other].name}</b> está escuchando {theirsFresh.title}{TRACKS.some((x) => x.id === theirsFresh.id) ? '. Tocá para escuchar lo mismo.' : ''}</span>
-              </button>
-            )}
             <AnimatePresence>
               {listOpen && (
                 <motion.div className="pl-list" initial={{ opacity: 0, scale: 0.96, x: 10 }} animate={{ opacity: 1, scale: 1, x: 0 }} exit={{ opacity: 0, scale: 0.96, x: 10 }} transition={{ type: 'spring', damping: 26, stiffness: 320 }}>
                   <div className="pl-list-head">
-                    <div className="pl-tabs" role="tablist">
-                      {(['a', 'b'] as const).map((w) => (
-                        <button key={w} role="tab" aria-selected={tab === w} className={tab === w ? 'on' : ''} onClick={() => setTab(w)}>
-                          {P[w].name} <small>{tracksOf(w).length}</small>
-                        </button>
-                      ))}
-                    </div>
+                    <b className="pl-list-t">Tu lista</b>
                     <button className="icon-btn" onClick={() => setListOpen(false)} aria-label="Cerrar lista"><X size={16} /></button>
                   </div>
                   <div className="pl-rows">
                     {tracksOf(tab).length === 0 && (
-                      <p className="small muted pl-empty">Todavía no hay canciones en la lista de {P[tab].name}. Subilas desde acá abajo: las escuchan los dos.</p>
+                      <p className="small muted pl-empty">Todavía no hay canciones. Subí las que te gusten desde acá abajo.</p>
                     )}
                     {tracksOf(tab).map((t) => (
                       <Row key={t.id} t={t} current={cur?.id === t.id} playing={playing && cur?.id === t.id} onPlay={() => (cur?.id === t.id && s.list === tab ? toggle() : play(t, tab))}
@@ -339,7 +311,7 @@ export function Player() {
                   </div>
                   <input ref={fileIn} type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple hidden onChange={(e) => upload(e.target.files, tab)} />
                   <button className="btn ghost small pl-upload" disabled={!!uploading} onClick={() => fileIn.current?.click()}>
-                    <Upload size={14} /> {uploading || `Subir canción a la lista de ${P[tab].name}`}
+                    <Upload size={14} /> {uploading || 'Subir canciones'}
                   </button>
                 </motion.div>
               )}
