@@ -14,6 +14,7 @@ import { dayKey, daysBetween, elapsed, hash, parseDay, startInstant } from '../l
 import { daysTogether } from '../lib/game'
 import { useCalmMotion } from '../lib/motion'
 import { useItems, usePeople, useStore } from '../lib/store'
+import type { Item } from '../lib/backend'
 
 function glowTexture(inner = 'rgba(255,255,255,1)') {
   const c = document.createElement('canvas')
@@ -50,18 +51,19 @@ export function useStartInstant() {
   return useMemo(() => startInstant(settings.start, settings.startTime ?? '14:00', tz), [settings.start, settings.startTime, tz])
 }
 
+const useMine = <T,>(l: Item<T>[], me: string) => useMemo(() => l.filter((x) => x.author === me), [l, me])
+
 export default function Universe() {
-  const { settings, add } = useStore()
-  const { name, P } = usePeople()
+  const { settings, add, me } = useStore()
+  const { P } = usePeople()
   const calm = useCalmMotion()
   const toast = useToast()
   const n = daysTogether(settings.start) + 1
-  const memories = useItems<{ title: string; date: string }>('memory')
-  const letters = useItems('letter')
-  const answers = useItems<{ day: string }>('answer')
-  const moods = useItems<{ day: string; mood: string }>('mood')
-  const hugs = useItems('hug')
-  const wishes = useItems<{ day: string; text: string }>('wish')
+  // su universo: solo lo de ella (cosas lindas, páginas del diario, cómo estuvo, deseos)
+  const goods = useMine(useItems<{ day: string; text: string }>('goodthing'), me)
+  const pages = useMine(useItems<{ day: string }>('diary'), me)
+  const moods = useMine(useItems<{ day: string; mood: string }>('mood'), me)
+  const wishes = useMine(useItems<{ day: string; text: string }>('wish'), me)
   const [sel, setSel] = useState<number | null>(null)
   const [us, setUs] = useState(false)
   const [wish, setWish] = useState('')
@@ -73,14 +75,12 @@ export default function Universe() {
       if (!m.has(d)) m.set(d, { memories: [], letters: 0, answers: 0, moods: [], hugs: 0, wishes: [] })
       return m.get(d)!
     }
-    memories.forEach((x) => get(x.data.date ?? dayKey(new Date(x.created_at))).memories.push(x.data.title))
-    letters.forEach((x) => get(dayKey(new Date(x.created_at))).letters++)
-    answers.forEach((x) => get(x.data.day).answers++)
+    goods.forEach((x) => get(x.data.day).memories.push(x.data.text))
+    pages.forEach((x) => get(x.data.day).letters++)
     moods.forEach((x) => get(x.data.day).moods.push(x.data.mood))
-    hugs.forEach((x) => get(dayKey(new Date(x.created_at))).hugs++)
-    wishes.forEach((x) => get(x.data.day).wishes.push({ text: x.data.text, by: name(x.author) }))
+    wishes.forEach((x) => get(x.data.day).wishes.push({ text: x.data.text, by: '' }))
     return m
-  }, [memories, letters, answers, moods, hugs, wishes, name])
+  }, [goods, pages, moods, wishes])
 
   // aniversarios de meses (los que ya pasaron y el próximo)
   const months = useMemo(() => {
@@ -116,9 +116,9 @@ export default function Universe() {
 
       <div className="uni-overlay">
         <motion.div className="uni-counter" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 1 }}>
-          <p className="eyebrow">Nuestro universo desde el {start.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}, a las {start.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</p>
+          <p className="eyebrow">Tu universo, encendido desde el {start.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}, a las {start.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}</p>
           <LiveCounter start={start} />
-          <p className="uni-sub">Cada día se enciende una estrella. Las rosadas guardan recuerdos, las doradas deseos y los anillos marcan cada mes. En el centro están ustedes dos. Tocá cualquiera.</p>
+          <p className="uni-sub">Cada día se enciende una estrella. Las rosadas guardan cosas lindas que anotaste, las celestes los días que escribiste, las doradas tus deseos, y los anillos marcan cada mes. En el centro estás vos. Tocá cualquiera.</p>
         </motion.div>
       </div>
 
@@ -126,15 +126,14 @@ export default function Universe() {
         {us && (
           <motion.aside className="uni-panel" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30 }}>
             <button className="icon-btn modal-x" onClick={() => setUs(false)} aria-label="Cerrar"><X size={18} /></button>
-            <p className="eyebrow">La estrella doble</p>
-            <h2 className="display">{P.a.name} y {P.b.name}</h2>
-            <p className="quote">Dos estrellas que giran una alrededor de la otra. Están lejos a veces, pero nunca se sueltan.</p>
+            <p className="eyebrow">La estrella del centro</p>
+            <h2 className="display">{P.a.name}</h2>
+            <p className="quote">Todo este universo gira alrededor tuyo. Cada día suma una estrella, aunque sea un día tranquilo.</p>
             <div className="stack-s mt-m small">
               <div className="row gap-s"><Art lottie="1f31f" size={22} play="still" /> {n} {n === 1 ? 'estrella encendida' : 'estrellas encendidas'}</div>
-              <div className="row gap-s"><Art lottie="1f4f8" size={22} play="still" /> {memories.length} {memories.length === 1 ? 'recuerdo guardado' : 'recuerdos guardados'}</div>
-              <div className="row gap-s"><Art lottie="1f48c" size={22} play="still" /> {letters.length} {letters.length === 1 ? 'carta' : 'cartas'}</div>
-              <div className="row gap-s"><Art lottie="1f497" size={22} play="still" /> {hugs.length} abrazos a distancia</div>
-              {months.find((m) => m.future) && <div className="row gap-s"><Art lottie="1f381" size={22} play="still" /> Faltan {months.find((m) => m.future)!.idx - n + 1} días para los {months.find((m) => m.future)!.label}</div>}
+              <div className="row gap-s"><Art lottie="1f4da" size={22} play="still" /> {pages.length} {pages.length === 1 ? 'página en tu diario' : 'páginas en tu diario'}</div>
+              <div className="row gap-s"><Art lottie="1f33b" size={22} play="still" /> {goods.length} {goods.length === 1 ? 'cosa linda anotada' : 'cosas lindas anotadas'}</div>
+              <div className="row gap-s"><Art lottie="2728" size={22} play="still" /> {wishes.length} {wishes.length === 1 ? 'deseo' : 'deseos'}</div>
             </div>
           </motion.aside>
         )}
@@ -143,16 +142,14 @@ export default function Universe() {
             <button className="icon-btn modal-x" onClick={() => setSel(null)} aria-label="Cerrar"><X size={18} /></button>
             <p className="eyebrow">Estrella {sel + 1}{months.find((m) => m.idx === sel) ? ` · ¡${months.find((m) => m.idx === sel)!.label}!` : ''}</p>
             <h2 className="display">{parseDay(selDay).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-            {sel === 0 && <p className="quote">El día que empezó todo.</p>}
+            {sel === 0 && <p className="quote">La primera estrella.</p>}
             <div className="stack-s mt-m">
-              {selInfo?.memories.map((m, i) => <div key={i} className="row gap-s"><Art lottie="1f4f8" size={24} play="still" /> {m}</div>)}
-              {!!selInfo?.letters && <div className="row gap-s"><Art lottie="1f48c" size={24} play="still" /> {selInfo.letters} {selInfo.letters === 1 ? 'carta' : 'cartas'}</div>}
-              {!!selInfo?.answers && <div className="row gap-s"><Art lottie="1f917" size={24} play="still" /> Se respondieron la pregunta del día</div>}
-              {!!selInfo?.hugs && <div className="row gap-s"><Art lottie="1f497" size={24} play="still" /> {selInfo.hugs} {selInfo.hugs === 1 ? 'abrazo' : 'abrazos'} a distancia</div>}
+              {selInfo?.memories.map((m, i) => <div key={i} className="row gap-s"><Art lottie="1f33b" size={24} play="still" /> {m}</div>)}
+              {!!selInfo?.letters && <div className="row gap-s"><Art lottie="1f4da" size={24} play="still" /> Escribiste {selInfo.letters === 1 ? 'una página' : `${selInfo.letters} páginas`} en tu diario</div>}
               {!!selInfo?.moods.length && (
                 <div className="row gap-s">{selInfo.moods.map((m, i) => { const x = MOODS.find((y) => y.id === m); return x ? <Art key={i} lottie={x.lottie} size={26} play="still" /> : null })}</div>
               )}
-              {selInfo?.wishes.map((w, i) => <div key={i} className="wish"><Art lottie="1f31f" size={22} play="still" /> “{w.text}” <span className="small muted">· {w.by}</span></div>)}
+              {selInfo?.wishes.map((w, i) => <div key={i} className="wish"><Art lottie="1f31f" size={22} play="still" /> “{w.text}”</div>)}
               {!selInfo && <p className="muted small">Un día tranquilo. También cuenta.</p>}
             </div>
             <form className="mt-m" onSubmit={(e) => {
@@ -190,7 +187,7 @@ function LiveCounter({ start }: { start: Date }) {
     <div className="counter">
       <div className="row gap-s counter-main">
         <span className="counter-big">{e.totalDays}</span>
-        <span className="counter-unit">{e.totalDays === 1 ? 'día juntos' : 'días juntos'}</span>
+        <span className="counter-unit">{e.totalDays === 1 ? 'día de universo' : 'días de universo'}</span>
       </div>
       <div className="counter-parts">
         <span>{parts.join(', ')}</span>
@@ -447,7 +444,7 @@ function Galaxy({ n, info, start, sel, onSelect, calm, months }: {
   )
 }
 
-/** Ustedes dos: una estrella doble girando en el centro de todo. */
+/** Ella, en el centro de todo. */
 function Binary({ calm, names, onClick }: { calm: boolean; names: [string, string]; onClick: () => void }) {
   const g = useRef<THREE.Group>(null)
   const tex = useMemo(() => glowTexture(), [])
@@ -457,13 +454,13 @@ function Binary({ calm, names, onClick }: { calm: boolean; names: [string, strin
     <group onClick={(e) => { e.stopPropagation(); onClick() }} onPointerOver={() => { setHover(true); document.body.style.cursor = 'pointer' }} onPointerOut={() => { setHover(false); document.body.style.cursor = '' }}>
       <mesh visible={false}><sphereGeometry args={[0.9, 12, 12]} /></mesh>
       <group ref={g}>
-        {([[0.42, [2.6, 1.15, 1.7]], [-0.42, [1.05, 2.1, 2.0]]] as const).map(([x, c], i) => (
+        {([[0, [2.6, 1.15, 1.7]]] as const).map(([x, c], i) => (
           <group key={i} position={[x, 0, 0]}>
             <mesh>
-              <sphereGeometry args={[0.13, 24, 24]} />
+              <sphereGeometry args={[0.17, 24, 24]} />
               <meshBasicMaterial color={c as unknown as THREE.ColorRepresentation} toneMapped={false} />
             </mesh>
-            <sprite scale={[0.9, 0.9, 1]}>
+            <sprite scale={[1.2, 1.2, 1]}>
               <spriteMaterial map={tex} color={c as unknown as THREE.Color} transparent opacity={0.35} depthWrite={false} blending={THREE.AdditiveBlending} />
             </sprite>
           </group>
@@ -473,7 +470,7 @@ function Binary({ calm, names, onClick }: { calm: boolean; names: [string, strin
         <spriteMaterial map={tex} color={[0.9, 0.7, 0.95]} transparent opacity={0.12} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
       <Html center distanceFactor={12} position={[0, -0.75, 0]} style={{ pointerEvents: 'none' }}>
-        <span className={`uni-label us ${hover ? 'on' : ''}`}>{names[0]} & {names[1]}</span>
+        <span className={`uni-label us ${hover ? 'on' : ''}`}>{names[0]}</span>
       </Html>
     </group>
   )

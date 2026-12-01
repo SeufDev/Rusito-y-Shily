@@ -20,3 +20,12 @@ export const DEFAULT_PEOPLE: Record<Who, { name: string; animal: string; color: 
 export const DEFAULT_START = '2026-11-14'
 /** Empezamos a las 14:00 (hora de Rusito, salvo que se cambie en Ajustes). */
 export const DEFAULT_START_TIME = '14:00'
+
+/**
+ * La web es el refugio de Shil: solo ella entra, con una contraseña que elige ella.
+ * Si se la olvida, el botón "Me olvidé mi contraseña" le manda un aviso a este correo
+ * (con los pasos para habilitarle una nueva: ver supabase/nueva-clave.sql).
+ */
+export const AVISO_EMAIL = 'jestemrodri@gmail.com'
+/** Mientras Rodri revisa cómo quedó, él también puede entrar. Con su ok pasa a false y queda solo ella. */
+export const PREVIEW_RODRI = false

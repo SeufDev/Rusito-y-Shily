@@ -1,21 +1,29 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { backend } from '../lib/backend'
-import { DEMO, DEMO_PASSWORDS, type Who } from '../lib/config'
+import { avisarOlvido, avisoReciente } from '../lib/aviso'
+import { DEMO, DEMO_PASSWORDS, PREVIEW_RODRI, type Who } from '../lib/config'
 import { cachedPeople } from '../lib/store'
 import { Art } from './Art'
+import { ClaveForm, CuidaTuClave } from './Clave'
 
-/** Entrada: cada uno elige su perfil y escribe su propia clave. */
+type View = 'entrar' | 'olvido' | 'avisado' | 'nueva'
+
+/** Entrada al refugio: es de Shil, con su propia contraseña. */
 export function Lock({ onOpen }: { onOpen: (w: Who) => void }) {
-  const [who, setWho] = useState<Who | null>(null)
+  const [who, setWho] = useState<Who>('a')
   const [pw, setPw] = useState('')
   const [why, setWhy] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'no' | 'down'>('idle')
+  const [view, setView] = useState<View>('entrar')
+  const [sending, setSending] = useState(false)
+  const [sendErr, setSendErr] = useState('')
   const [P] = useState(cachedPeople)
+  // si Rodri le habilitó una contraseña nueva, se le ofrece apenas llega
+  useEffect(() => { backend.estado().then((e) => e?.resetOpen && setView('nueva')) }, [])
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!who) return
     setState('busy')
     // Nunca queda "Abriendo…" para siempre: si la base no contesta, se avisa.
     const timeout = new Promise<'slow'>((r) => setTimeout(() => r('slow'), 15000))
@@ -23,45 +31,71 @@ export function Lock({ onOpen }: { onOpen: (w: Who) => void }) {
     if (res === true) onOpen(who)
     else setState(res === 'slow' || res === 'down' ? 'down' : 'no')
   }
+  const avisar = async () => {
+    setSending(true); setSendErr('')
+    try { await avisarOlvido(); setView('avisado') }
+    catch { setSendErr('No pude mandar el aviso. Revisá la conexión y probá de nuevo.') }
+    finally { setSending(false) }
+  }
   return (
     <div className="center-screen">
       <motion.div className="lock" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-        <h1 className="display">Shil & Rusito</h1>
-        <p className="muted">Nuestro lugar seguro.</p>
+        <Art lottie={P[who].animal} size={72} />
+        <h1 className="display">{who === 'a' ? `Hola, ${P.a.name}` : 'Vista previa'}</h1>
+        <p className="muted">{who === 'a' ? 'Tu refugio. Un lugar para estar con vos.' : `Entrás como ${P.b.name} para ver cómo quedó.`}</p>
         <AnimatePresence mode="wait">
-          {!who ? (
-            <motion.div key="pick" className="lock-pick" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <p className="small muted">¿Quién entra?</p>
-              <div className="lock-people">
-                {(['a', 'b'] as const).map((w) => (
-                  <motion.button key={w} className="lock-person" onClick={() => setWho(w)} whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}>
-                    <Art lottie={P[w].animal} size={64} />
-                    <span className="who-name">{P[w].name}</span>
-                  </motion.button>
-                ))}
-              </div>
-            </motion.div>
-          ) : (
-            <motion.form key="pw" className="lock-form" onSubmit={submit} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
-              <div className="lock-me">
-                <button type="button" className="icon-btn" onClick={() => { setWho(null); setPw(''); setState('idle') }} aria-label="Volver"><ArrowLeft size={16} /></button>
-                <Art lottie={P[who].animal} size={44} />
-                <b>Hola, {P[who].name}</b>
-              </div>
+          {view === 'entrar' && (
+            <motion.form key="pw" className="lock-form" onSubmit={submit} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <motion.input
                 className="input lock-input"
                 type="password"
-                placeholder="Tu clave"
+                placeholder="Tu contraseña"
+                autoComplete="current-password"
                 value={pw}
                 autoFocus
                 onChange={(e) => { setPw(e.target.value); setState('idle') }}
                 animate={state === 'no' ? { x: [0, -6, 6, -4, 4, 0] } : {}}
                 transition={{ duration: 0.4 }}
-                aria-label="Clave"
+                aria-label="Contraseña"
               />
               <button className="btn primary" disabled={!pw || state === 'busy'}>{state === 'busy' ? 'Abriendo…' : 'Entrar'}</button>
-              <p className="hint">{state === 'no' ? 'Mmm, esa no es. Probá de nuevo, sin apuro.' : state === 'down' ? `No pude conectar con la base${why ? ` (${why})` : ''}. Probá de nuevo en un ratito.` : DEMO ? `Vista previa: la clave es "${DEMO_PASSWORDS[who]}".` : ' '}</p>
+              <p className="hint">{state === 'no' ? 'Mmm, esa no es. Probá de nuevo, sin apuro.' : state === 'down' ? `No pude conectar${why ? ` (${why})` : ''}. Probá de nuevo en un ratito.` : DEMO ? `Vista previa: la clave es "${DEMO_PASSWORDS[who]}".` : ' '}</p>
+              {who === 'a' && <button type="button" className="door-link" onClick={() => setView('olvido')}>Me olvidé mi contraseña</button>}
+              {PREVIEW_RODRI && (
+                <button type="button" className="small muted link-soft lock-swap" onClick={() => { setWho(who === 'a' ? 'b' : 'a'); setPw(''); setState('idle') }}>
+                  {who === 'a' ? `Soy ${P.b.name} (vista previa)` : `Volver a la entrada de ${P.a.name}`}
+                </button>
+              )}
             </motion.form>
+          )}
+          {view === 'olvido' && (
+            <motion.div key="olvido" className="lock-form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <p>Le pasa a cualquiera. Tranqui.</p>
+              <p className="small muted">Si tocás el botón, le llega un aviso a {P.b.name} para que te habilite una contraseña nueva. No ve nada de lo tuyo: solo abre la puerta para que elijas otra. Cuando esté lista, al volver acá te va a aparecer para elegirla.</p>
+              <button className="btn primary" disabled={sending} onClick={avisar}>{sending ? 'Mandando…' : avisoReciente() ? 'Mandar el aviso otra vez' : 'Pedir una contraseña nueva'}</button>
+              <p className="hint">{sendErr || ' '}</p>
+              <button className="btn ghost small" onClick={() => setView('entrar')}><ArrowLeft size={14} /> Volver</button>
+            </motion.div>
+          )}
+          {view === 'avisado' && (
+            <motion.div key="avisado" className="lock-form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <Art lottie="1f48c" size={56} />
+              <p>Listo, el aviso salió.</p>
+              <p className="small muted">Puede tardar un poquito. Cuando esté habilitada, entrá a la web de nuevo y te va a aparecer para elegir tu contraseña nueva.</p>
+              <button className="btn ghost small" onClick={() => setView('entrar')}><ArrowLeft size={14} /> Volver</button>
+            </motion.div>
+          )}
+          {view === 'nueva' && (
+            <motion.div key="nueva" className="lock-form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <p>Ya podés elegir tu contraseña nueva.</p>
+              <CuidaTuClave />
+              <ClaveForm
+                label="Guardar y entrar"
+                after={async (clave) => { await backend.signIn('a', clave) }}
+                onSaved={() => onOpen('a')}
+              />
+              <button className="btn ghost small" onClick={() => setView('entrar')}>Me acordé la de antes</button>
+            </motion.div>
           )}
         </AnimatePresence>
       </motion.div>

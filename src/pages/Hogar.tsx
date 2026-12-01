@@ -220,7 +220,7 @@ function MomentJar() {
 }
 
 /** Domingo lento: una propuesta chiquita cada domingo. */
-function SlowSunday() {
+export function SlowSunday() {
   const today = new Date()
   const sunday = new Date(today); sunday.setDate(today.getDate() + ((7 - today.getDay()) % 7))
   const k = dayKey(sunday)
@@ -229,7 +229,7 @@ function SlowSunday() {
   const isSunday = today.getDay() === 0
   return (
     <section className="card stack-m">
-      <div className="row gap-s"><Art img="teapot" size={40} /><div><h2 className="section-t">Domingo lento</h2><p className="small muted">{isSunday ? 'Hoy es domingo. Si tienen ganas:' : `Para el domingo ${fmtDay(k)}, si tienen ganas:`}</p></div></div>
+      <div className="row gap-s"><Art img="teapot" size={40} /><div><h2 className="section-t">Domingo lento</h2><p className="small muted">{isSunday ? 'Hoy es domingo. Si tenés ganas:' : `Para el domingo ${fmtDay(k)}, si tenés ganas:`}</p></div></div>
       <p className="display sunday-idea">{idea}</p>
       <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => setN(n + 1)}>Otra idea</button>
     </section>
@@ -348,38 +348,26 @@ const HELP_FIELDS: { id: keyof Helps; label: string; ph: string }[] = [
   { id: 'hacer', label: 'Cosas que me ayudan a bajar', ph: 'Bañarme, ordenar, salir a caminar…' },
   { id: 'evitar', label: 'Lo que mejor no', ph: 'Que me pregunten mucho qué me pasa…' },
 ]
-function HelpsMe() {
+export function HelpsMe() {
   const { add, update, me } = useStore()
-  const { other, P } = usePeople()
   const all = useItems<Helps>('helps')
   const mine = all.find((h) => h.author === me)
-  const theirs = all.find((h) => h.author === other)
-  const [view, setView] = useState<'yo' | 'otro'>(theirs && !mine ? 'otro' : 'yo')
   const save = (patch: Helps) => (mine ? update(mine.id, { ...mine.data, ...patch }) : add('helps', patch))
   return (
     <section className="card stack-m span-2">
-      <div className="row between wrap gap-s">
-        <div className="row gap-s"><Art lottie="1fac2" size={40} /><div><h2 className="section-t">Lo que me ayuda</h2><p className="small muted">Para los días difíciles: así el otro sabe cómo acompañar sin tener que adivinar.</p></div></div>
-        <Segmented value={view} onChange={setView} options={[{ id: 'yo', label: 'Lo mío' }, { id: 'otro', label: `Lo de ${P[other].name}` }]} />
+      <div className="row gap-s"><Art lottie="1fac2" size={40} /><div><h2 className="section-t">Lo que me ayuda</h2><p className="small muted">Escrito en un día tranquilo, para tenerlo a mano en uno difícil. Se guarda solo.</p></div></div>
+      <div className="helps-grid">
+        {HELP_FIELDS.map((f) => (
+          <label key={f.id} className="stack-xs"><span className="small strong">{f.label}</span>
+            <textarea className="input" rows={2} placeholder={f.ph} defaultValue={mine?.data[f.id]} onBlur={(e) => e.target.value !== (mine?.data[f.id] ?? '') && save({ [f.id]: e.target.value.trim() || undefined })} />
+          </label>
+        ))}
       </div>
-      {view === 'yo' ? (
-        <div className="helps-grid">
-          {HELP_FIELDS.map((f) => (
-            <label key={f.id} className="stack-xs"><span className="small strong">{f.label}</span>
-              <textarea className="input" rows={2} placeholder={f.ph} defaultValue={mine?.data[f.id]} onBlur={(e) => e.target.value !== (mine?.data[f.id] ?? '') && save({ [f.id]: e.target.value.trim() || undefined })} />
-            </label>
-          ))}
-        </div>
-      ) : theirs && HELP_FIELDS.some((f) => theirs.data[f.id]) ? (
-        <div className="helps-grid">
-          {HELP_FIELDS.filter((f) => theirs.data[f.id]).map((f) => <div key={f.id} className="help-read"><p className="eyebrow">{f.label}</p><p>{theirs.data[f.id]}</p></div>)}
-        </div>
-      ) : <p className="small muted">{P[other].name} todavía no escribió lo suyo.</p>}
     </section>
   )
 }
 
-function RemindersCard() {
+export function RemindersCard() {
   const { me, update } = useStore()
   const profiles = useItems<{ who: Who; reminders?: Reminders }>('profile')
   const mine = profiles.find((p) => p.data.who === me)
@@ -398,7 +386,7 @@ function RemindersCard() {
 
 /* =================== LO DE CADA UNO =================== */
 
-function AnimalToday() {
+export function AnimalToday() {
   const a = animalOfDay()
   return (
     <section className="card stack-s center animal-day">
@@ -414,22 +402,17 @@ function AnimalToday() {
 /** Su rincón: un moodboard propio. Cada uno decora el suyo; el del otro se mira. */
 const TONES = ['#f3d6cf', '#dce8d5', '#f2e3c3', '#e3d8f0', '#d6e6f2', '#f6e0ea']
 const THINGS = ['potted_plant', 'cactus', 'sunflower', 'hibiscus', 'cat', 'dog', 'rabbit', 'turtle', 'penguin', 'dress', 'scarf', 'womans_hat', 'handbag', 'ballet_shoes', 'teapot', 'hot_beverage', 'books', 'candle', 'yarn', 'teddy_bear', 'crescent_moon', 'sparkles', 'ribbon', 'mirror_ball']
-function CornerBoard() {
+export function CornerBoard() {
   const { add, remove, me } = useStore()
-  const { other, P } = usePeople()
   const all = useItems<Corner>('corner')
-  const [who, setWho] = useState<Who>(me)
   const [adding, setAdding] = useState(false)
-  const list = all.filter((c) => c.author === who)
-  const own = who === me
+  const list = all.filter((c) => c.author === me)
+  const own = true
   return (
     <section className="card stack-m span-2">
-      <div className="row between wrap gap-s">
-        <div className="row gap-s"><Art img="framed_picture" size={40} /><div><h2 className="section-t">{own ? 'Tu rincón' : `El rincón de ${P[other].name}`}</h2><p className="small muted">{own ? 'Fotos, frases y cositas que te gustan. Solo vos lo decorás.' : 'Solo para mirar: lo decora el otro.'}</p></div></div>
-        <Segmented value={who} onChange={setWho} options={[{ id: me, label: 'El mío' }, { id: other, label: `El de ${P[other].name}` }]} />
-      </div>
+      <div className="row gap-s"><Art img="framed_picture" size={40} /><div><h2 className="section-t">Tu tablero</h2><p className="small muted">Fotos, frases y cositas que te gustan. Como un moodboard: lo armás a tu gusto.</p></div></div>
       {list.length === 0 ? (
-        <Empty art={{ img: 'potted_plant' }}>{own ? 'Tu rincón está vacío. Sumale lo primero que te guste.' : `${P[other].name} todavía no decoró su rincón.`}</Empty>
+        <Empty art={{ img: 'potted_plant' }}>Tu tablero está vacío. Sumale lo primero que te guste.</Empty>
       ) : (
         <div className="corner-board">
           {list.map((c) => (
@@ -468,23 +451,22 @@ function CornerAdd({ open, onClose, onAdd }: { open: boolean; onClose: () => voi
 }
 
 /** Sus plantas reales: una foto de vez en cuando, para ver cómo crecen. Sin alertas. */
-function RealPlants() {
+export function RealPlants() {
   const { add, update, me } = useStore()
-  const { name } = usePeople()
-  const all = useItems<RealPlant>('realplant')
+  const all = useItems<RealPlant>('realplant').filter((p) => p.author === me)
   const [name_, setName] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const cur = all.find((p) => p.id === open)
   return (
     <section className="card stack-m">
-      <div className="row gap-s"><Art img="potted_plant" size={40} /><div><h2 className="section-t">Las plantas de verdad</h2><p className="small muted">Una foto de vez en cuando para ver cómo crecen. Nadie avisa nada, nadie se siente culpable.</p></div></div>
+      <div className="row gap-s"><Art img="potted_plant" size={40} /><div><h2 className="section-t">Las plantas de verdad</h2><p className="small muted">Tus plantas: una foto de vez en cuando para ver cómo crecen. Sin alertas ni culpa.</p></div></div>
       {all.length > 0 && (
         <div className="plants-row">
           {all.map((p) => (
             <button key={p.id} className="plant-chip" onClick={() => setOpen(p.id)}>
               {p.data.photos.at(-1) ? <Photo path={p.data.photos.at(-1)!.ref} className="plant-thumb" /> : <Art img="seedling" size={44} />}
               <b className="small">{p.data.name}</b>
-              <span className="small muted">de {name(p.author)}</span>
+              <span className="small muted">{p.data.photos.length} {p.data.photos.length === 1 ? 'foto' : 'fotos'}</span>
             </button>
           ))}
         </div>
@@ -516,11 +498,10 @@ const LIB_TYPES: { id: CalmLib['type']; label: string; art: string }[] = [
   { id: 'video', label: 'Video', art: '1f4fa' },
   { id: 'cosa', label: 'Otra cosa', art: '2728' },
 ]
-function CalmLibrary() {
+export function CalmLibrary() {
   const { add, remove, me } = useStore()
-  const { other, P } = usePeople()
   const all = useItems<CalmLib>('calmlib')
-  const [who, setWho] = useState<Who>(me)
+  const who = me
   const [type, setType] = useState<CalmLib['type']>('frase')
   const [text, setText] = useState('')
   const [url, setUrl] = useState('')
@@ -528,12 +509,9 @@ function CalmLibrary() {
   const own = who === me
   return (
     <section className="card stack-m">
-      <div className="row between wrap gap-s">
-        <div className="row gap-s"><Art lottie="1f4da" size={40} /><div><h2 className="section-t">Biblioteca de calma</h2><p className="small muted">Lo que tranquiliza, a mano para los días feos.</p></div></div>
-        <Segmented value={who} onChange={setWho} options={[{ id: me, label: 'La mía' }, { id: other, label: `La de ${P[other].name}` }]} />
-      </div>
+      <div className="row gap-s"><Art lottie="1f4da" size={40} /><div><h2 className="section-t">Biblioteca de calma</h2><p className="small muted">Frases, canciones y videos que te tranquilizan, a mano para los días feos.</p></div></div>
       <div className="stack-xs">
-        {list.length === 0 && <p className="small muted">{own ? 'Vacía por ahora.' : `${P[other].name} todavía no sumó nada.`}</p>}
+        {list.length === 0 && <p className="small muted">Vacía por ahora.</p>}
         {list.map((x) => (
           <div key={x.id} className="bucket-item small calm-lib-item">
             <Art lottie={LIB_TYPES.find((t) => t.id === x.data.type)?.art} size={22} play="still" />
@@ -550,7 +528,6 @@ function CalmLibrary() {
           <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} disabled={!text.trim()}><Plus size={14} /> Guardar</button>
         </form>
       )}
-      <Link to="/casita?tab=placard" className="small muted link-soft">¿Y el placard soñado? Está en la Casita →</Link>
     </section>
   )
 }

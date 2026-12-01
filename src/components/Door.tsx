@@ -3,8 +3,6 @@ import { Leaf, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { useSections } from '../lib/sections'
-import { usePeople } from '../lib/store'
 import { MiniBreath } from './refugio/Calmarme'
 import '../styles/refugio.css'
 
@@ -13,8 +11,6 @@ import '../styles/refugio.css'
  * Abre tres caminos y lleva al Refugio con el que se elija.
  */
 export function Door() {
-  const { visible } = useSections()
-  const { other, P } = usePeople()
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
   const [breathe, setBreathe] = useState(false)
@@ -24,7 +20,6 @@ export function Door() {
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [open])
-  if (!visible('calma')) return null
   const go = (camino: string, act?: string) => {
     setOpen(false)
     nav(`/calma?camino=${camino}${act ? `&act=${act}` : ''}`)
@@ -51,7 +46,8 @@ export function Door() {
                   <div className="door-paths">
                     <button onClick={() => go('calmarme')}><b>Necesito calmarme</b><span>Respirar, un sonido y algo para mirar.</span></button>
                     <button onClick={() => go('soltar')}><b>Necesito sacarlo de adentro</b><span>Escribir, soltar, dibujar.</span></button>
-                    <button onClick={() => go('compania')}><b>Necesito compañía</b><span>Lo que {P[other].name} te dejó para este momento, y avisarle si querés.</span></button>
+                    <button onClick={() => go('fluir')}><b>Necesito encontrarme</b><span>Cosas lentas, sin objetivo. Un lugar seguro, el estanque, tus colores.</span></button>
+                    <button onClick={() => go('plan', 'plan')}><b>Necesito mi plan</b><span>Lo que armaste en un día tranquilo, para solo leer.</span></button>
                   </div>
                 )}
                 {!breathe && <button className="door-link" onClick={() => setBreathe(true)}>Solo quiero respirar acá un ratito</button>}

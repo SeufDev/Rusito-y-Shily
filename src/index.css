@@ -668,3 +668,35 @@ button.nav-link { border: 0; background: none; cursor: pointer; }
 .wx b { font-weight: 700; }
 .wx-km { margin: 10px 0 0; }
 @media (max-width: 480px) { .clocks { display: flex; flex-direction: column; gap: 14px; } }
+
+/* ---------- La estrella del rincón (siempre encendida) ---------- */
+.estrella { position: fixed; z-index: 40; top: 18px; right: 22px; width: 34px; height: 34px; display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; color: var(--c); }
+.estrella svg { width: 22px; height: 22px; fill: currentColor; filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px color-mix(in srgb, var(--c) 70%, transparent)); animation: estrella-latido 5s ease-in-out infinite; position: relative; }
+.estrella-glow { position: absolute; inset: -6px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, transparent), transparent 65%); animation: estrella-halo 5s ease-in-out infinite; }
+.estrella:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; border-radius: 50%; }
+@keyframes estrella-latido { 0%, 100% { transform: scale(1) rotate(0deg); opacity: .92; } 50% { transform: scale(1.12) rotate(8deg); opacity: 1; } }
+@keyframes estrella-halo { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
+:root[data-calm='1'] .estrella svg, :root[data-calm='1'] .estrella-glow, :root[data-late='1'][data-lateok='1'] .estrella svg { animation: none; }
+.estrella-back { position: fixed; inset: 0; z-index: 38; }
+.estrella-note { position: fixed; z-index: 39; top: 60px; right: 18px; width: min(300px, calc(100vw - 32px)); padding: 18px 20px; border-radius: 20px; background: var(--card-solid); border: 1px solid color-mix(in srgb, var(--c) 40%, var(--line)); box-shadow: 0 24px 60px -24px rgba(0,0,0,.35), 0 0 0 4px color-mix(in srgb, var(--c) 12%, transparent); text-align: left; }
+.estrella-note .display { font-size: 20px; margin-bottom: 6px; }
+.estrella-note p:last-child { color: var(--muted); }
+@media (max-width: 860px) {
+  .estrella { top: 64px; right: 12px; }
+  .estrella-note { top: 104px; right: 12px; }
+}
+
+/* ---------- Contraseña de Shil ---------- */
+.clave-box { width: min(440px, 100%); }
+.clave-care { display: flex; gap: 10px; text-align: left; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); font-size: 13.5px; line-height: 1.45; }
+.clave-care svg { flex: none; margin-top: 2px; color: var(--accent); }
+.clave-form { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.clave-form .btn { width: 100%; }
+.clave-field { position: relative; }
+.clave-field .input { width: 100%; padding-right: 44px; }
+.clave-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+.lock-swap { margin-top: 6px; border: 0; background: none; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.peek-wrap { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow: auto; }
+.peek-x { position: fixed; top: 16px; left: 16px; z-index: 61; }
+.pl-list-t { flex: 1; padding-left: 6px; font-size: 14.5px; }
+.diary-search { width: min(260px, 100%); }

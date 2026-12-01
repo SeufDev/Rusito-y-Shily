@@ -1,11 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, Pause, Play, Plus, Shuffle } from 'lucide-react'
+import { ArrowLeft, Pause, Play } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Art } from '../components/Art'
-import { Empty, Modal, useToast } from '../components/ui'
-import type { Who } from '../lib/config'
-import { useItems, usePeople, useStore } from '../lib/store'
 import { Pond } from '../components/calm/Pond'
 import { Sand } from '../components/calm/Sand'
 import { Lanterns } from '../components/calm/Lanterns'
@@ -18,7 +15,6 @@ import { useRefuge, setRefuge } from '../lib/motion'
 import { BodyScan, ColorCount, Jar, QuickHelp, RainWindow } from '../components/refugio/Calmarme'
 import { Clouds, Draw, Leaves, Mandala, Truths, WorryBox } from '../components/refugio/Soltar'
 import { GoodThing, Knit, MoodColors, RefugeMusic, SafePlace, SoftQuestions } from '../components/refugio/Fluir'
-import { Accompany, OpenWhen, Voices } from '../components/refugio/Compania'
 import { DayPlan } from '../components/refugio/Plan'
 import '../styles/calm.css'
 import '../styles/refugio.css'
@@ -42,12 +38,11 @@ const KIND_WORDS = [
   'Merecés la misma paciencia que le das a los demás.',
 ]
 
-type Path = 'calmarme' | 'soltar' | 'fluir' | 'compania' | 'plan'
+type Path = 'calmarme' | 'soltar' | 'fluir' | 'plan'
 const PATHS: { id: Path; label: string; sub: string }[] = [
   { id: 'calmarme', label: 'Calmarme', sub: 'Respirar, un sonido y algo para mirar.' },
   { id: 'soltar', label: 'Sacarlo de adentro', sub: 'Escribir, soltar, dibujar.' },
   { id: 'fluir', label: 'Encontrarme', sub: 'Cosas lentas, sin objetivo.' },
-  { id: 'compania', label: 'Compañía', sub: 'Lo que te dejaron para este momento.' },
   { id: 'plan', label: 'Mi plan', sub: 'Lo que armaste para un día difícil.' },
 ]
 type Act = { id: string; path: Path; title: string; sub: string; art: { lottie?: string; img?: string }; el: () => ReactNode }
@@ -75,10 +70,6 @@ const ACTS: Act[] = [
   { id: 'animo', path: 'fluir', title: 'Mis colores', sub: 'Un color por día, solo para vos.', art: { lottie: '1f4ab' }, el: () => <MoodColors /> },
   { id: 'preguntas', path: 'fluir', title: 'Preguntas suaves', sub: 'Una pregunta amable para escribir.', art: { lottie: '1f4da' }, el: () => <SoftQuestions /> },
   { id: 'musica', path: 'fluir', title: 'Música del refugio', sub: 'Tu lista lenta, aparte.', art: { lottie: '1f3b6' }, el: () => <RefugeMusic /> },
-  { id: 'grises', path: 'compania', title: 'Mensajitos para vos', sub: 'Lo que te dejaron para los días grises.', art: { lottie: '1f90d' }, el: () => <Grey /> },
-  { id: 'audios', path: 'compania', title: 'Su voz', sub: 'Audios para respirar, dormir o un día feo.', art: { lottie: '1f4ac' }, el: () => <Voices /> },
-  { id: 'cartas', path: 'compania', title: 'Cartas “abrir cuando…”', sub: 'Las que te escribieron para este momento.', art: { img: 'love_letter' }, el: () => <OpenWhen /> },
-  { id: 'avisar', path: 'compania', title: 'Avisarle que estoy acá', sub: 'Sin explicar nada, si querés.', art: { lottie: '1fac2' }, el: () => <Accompany /> },
   { id: 'plan', path: 'plan', title: 'Mi plan para días difíciles', sub: 'Armado en un día tranquilo, para solo leer.', art: { img: 'books' }, el: () => <DayPlan /> },
 ]
 
@@ -257,44 +248,3 @@ function Ground() {
   )
 }
 
-type Comfort = { to: Who; text: string }
-function Grey() {
-  const { add, me } = useStore()
-  const { other, P, name } = usePeople()
-  const toast = useToast()
-  const list = useItems<Comfort>('comfort')
-  const forMe = list.filter((c) => c.data.to === me)
-  const fromMe = list.filter((c) => c.author === me).length
-  const [idx, setIdx] = useState(() => Math.floor(Math.random() * 1000))
-  const [writing, setWriting] = useState(false)
-  const [text, setText] = useState('')
-  const cur = forMe.length ? forMe[idx % forMe.length] : null
-  return (
-    <div className="stack-l">
-      {cur ? (
-        <motion.div key={cur.id} className="card comfort" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}>
-          <Art lottie="1f90d" size={56} />
-          <p className="comfort-text">{cur.data.text}</p>
-          <p className="small muted">— {name(cur.author)}, para cuando lo necesites</p>
-          {forMe.length > 1 && <button className="btn ghost small" onClick={() => setIdx((i) => i + 1)}><Shuffle size={14} /> Otro mensajito</button>}
-        </motion.div>
-      ) : (
-        <Empty art={{ lottie: '1f90d' }}>Acá van a aparecer los mensajes que {P[other].name} te deje para los días difíciles.</Empty>
-      )}
-      <div className="card row between wrap gap-m">
-        <p className="muted">Dejale a {P[other].name} algo para leer cuando no esté bien. {fromMe ? `Ya le dejaste ${fromMe}.` : ''}</p>
-        <button className="btn primary" onClick={() => setWriting(true)}><Plus size={16} /> Escribir</button>
-      </div>
-      <Modal open={writing} onClose={() => setWriting(false)} label="Mensaje para días grises">
-        <h2 className="display">Para cuando {P[other].name} esté mal</h2>
-        <textarea className="input mt-m" rows={5} placeholder="Algo que te gustaría que lea en ese momento…" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="btn primary mt-m" disabled={!text.trim()} onClick={async () => {
-          await add<Comfort>('comfort', { to: other, text: text.trim() })
-          toast({ text: 'Guardado para cuando lo necesite', art: { lottie: '1f90d' } })
-          setText('')
-          setWriting(false)
-        }}>Guardar</button>
-      </Modal>
-    </div>
-  )
-}
