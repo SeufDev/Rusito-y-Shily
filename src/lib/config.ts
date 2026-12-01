@@ -28,4 +28,4 @@ export const DEFAULT_START_TIME = '14:00'
  */
 export const AVISO_EMAIL = 'jestemrodri@gmail.com'
 /** Mientras Rodri revisa cómo quedó, él también puede entrar. Con su ok pasa a false y queda solo ella. */
-export const PREVIEW_RODRI = true
+export const PREVIEW_RODRI = false
